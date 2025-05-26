@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 2f821a2a0a0cf17500e813eb9a477117c96e2fca4adc27c374d5abe6e7d98340 # shrinks to s = "a "
+cc 18c798529170874742049745a51cdd7b744da85a81e74a11c5864a348603e77b # shrinks to subject = "A", predicate = "0", object = " -"

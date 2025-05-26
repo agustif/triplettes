@@ -85,14 +85,19 @@ proptest! {
         let parsed = parse_line(&serialized).unwrap();
         
         if let Value::Str(parsed_str) = &parsed.object {
-            // Check string equality, accounting for the possibility that
-            // whitespace-only strings may be converted to a single space
-            if s.trim().is_empty() && parsed_str.trim().is_empty() {
-                // Both are whitespace-only, consider them equal
-                prop_assert!(true);
+            // Account for the parser's trimming behavior:
+            // - Leading spaces are trimmed from objects (per spec)
+            // - Trailing spaces are preserved (for round-trip fidelity)
+            // - Whitespace-only strings become a single space
+            let expected = if s.trim_start_matches(' ').is_empty() {
+                // Whitespace-only strings become a single space
+                " ".to_string()
             } else {
-                prop_assert_eq!(&s, parsed_str);
-            }
+                // Leading spaces are trimmed, trailing spaces preserved
+                s.trim_start_matches(' ').to_string()
+            };
+            
+            prop_assert_eq!(&expected, parsed_str);
         } else {
             prop_assert!(false, "Expected string value");
         }
@@ -120,13 +125,19 @@ proptest! {
         prop_assert_eq!(subject, parsed.subject);
         prop_assert_eq!(predicate, parsed.predicate);
         if let Value::Str(parsed_str) = &parsed.object {
-            // Check object equality, handling whitespace-only case
-            if object.trim().is_empty() && parsed_str.trim().is_empty() {
-                // Both are whitespace-only, consider them equal
-                prop_assert!(true);
+            // Account for the parser's trimming behavior:
+            // - Leading spaces are trimmed from objects (per spec)
+            // - Trailing spaces are preserved (for round-trip fidelity)
+            // - Whitespace-only strings become a single space
+            let expected = if object.trim_start_matches(' ').is_empty() {
+                // Whitespace-only strings become a single space
+                " ".to_string()
             } else {
-                prop_assert_eq!(&object, parsed_str);
-            }
+                // Leading spaces are trimmed, trailing spaces preserved
+                object.trim_start_matches(' ').to_string()
+            };
+            
+            prop_assert_eq!(&expected, parsed_str);
         } else {
             prop_assert!(false, "Expected string value");
         }

@@ -102,7 +102,7 @@ proptest! {
     // Test special -0.0 case
     #[test]
     fn test_negative_zero_handling(_dummy in Just(())) {
-        // -0.0 is a special case - it will be coerced to Int(0) during parsing
+        // -0.0 should be preserved as Float(-0.0) through round-trip serialization
         let triple = Triple::new(
             "subject".to_string(),
             "predicate".to_string(),
@@ -112,10 +112,10 @@ proptest! {
         let serialized = to_string(&triple);
         let parsed = parse_line(&serialized).unwrap();
         
-        // Expected behavior: -0.0 becomes 0
+        // Expected behavior: -0.0 is preserved as Float(-0.0)
         prop_assert_eq!(parsed.subject, "subject");
         prop_assert_eq!(parsed.predicate, "predicate");
-        prop_assert_eq!(parsed.object, Value::Int(0));
+        prop_assert_eq!(parsed.object, Value::Float(-0.0));
     }
 }
 

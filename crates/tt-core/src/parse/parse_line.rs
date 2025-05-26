@@ -127,7 +127,9 @@ pub fn parse_line(line: &str) -> Result<Triple> {
                 return Err(InvalidTripleError::EmptyObject.into());
             }
             
-            let object_trimmed = object_raw.trim_matches(' ');
+            // Spec: remove leading padding that sits right after the pipe,
+            // but preserve any significant trailing blanks for round-trip fidelity
+            let object_trimmed = object_raw.trim_start_matches(' ');
             
             // Special handling for whitespace-only objects
             let object_str = if object_trimmed.is_empty() {
@@ -181,7 +183,7 @@ mod tests {
 
     #[test]
     fn test_whitespace_handling() {
-        assert_parse_ok!("  user  |  name  |  Alice  ", "user", "name", "Alice");
+        assert_parse_ok!("  user  |  name  |  Alice  ", "user", "name", "Alice  ");
     }
 
     #[test]
