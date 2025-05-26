@@ -1,11 +1,11 @@
 //! # Triplettes Streaming Parser
-//! 
+//!
 //! This crate provides a streaming parser for the Triplettes format, allowing
 //! efficient parsing of large files and streams without loading the entire
 //! content into memory at once.
 //!
 //! ## Example
-//! 
+//!
 //! ```
 //! use tt_stream::TripleStream;
 //! use std::io::BufReader;
@@ -27,8 +27,8 @@
 //! ```
 
 use memchr::memchr;
-use std::io::{self, BufRead};
 use std::fmt;
+use std::io::{self, BufRead};
 use tt_core::{parse_line, Triple};
 
 /// Error type for streaming operations
@@ -116,7 +116,7 @@ impl<R: BufRead> TripleStream<R> {
             done: false,
         }
     }
-    
+
     /// Returns the current line number being processed.
     ///
     /// This is useful for error reporting to indicate where in the input
@@ -124,7 +124,7 @@ impl<R: BufRead> TripleStream<R> {
     pub fn line_number(&self) -> usize {
         self.line_number
     }
-    
+
     /// Reads a line from the input, returning it if non-empty and not a comment.
     ///
     /// This method handles the logic of skipping empty lines and comments, while
@@ -132,22 +132,22 @@ impl<R: BufRead> TripleStream<R> {
     fn read_meaningful_line(&mut self) -> io::Result<Option<String>> {
         loop {
             self.buffer.clear();
-            
+
             match self.reader.read_line(&mut self.buffer) {
                 Ok(0) => return Ok(None), // EOF
                 Ok(_) => {
                     self.line_number += 1;
                     let line = self.buffer.trim_end_matches(&['\n', '\r'][..]);
-                    
+
                     // Skip empty lines and comments
                     if line.is_empty() || line.starts_with('@') {
                         continue;
                     }
-                    
+
                     let result = line.to_string();
                     // Keep the buffer's capacity for reuse
                     self.buffer.clear();
-                    
+
                     return Ok(Some(result));
                 }
                 Err(e) => return Err(e),
@@ -158,12 +158,12 @@ impl<R: BufRead> TripleStream<R> {
 
 impl<R: BufRead> Iterator for TripleStream<R> {
     type Item = Result<Triple>;
-    
+
     fn next(&mut self) -> Option<Self::Item> {
         if self.done {
             return None;
         }
-        
+
         match self.read_meaningful_line() {
             Ok(Some(line)) => Some(parse_line(&line).map_err(StreamError::Parse)),
             Ok(None) => {
@@ -191,8 +191,8 @@ impl<R: BufRead> Iterator for TripleStream<R> {
 pub struct RawTripleStream<R: BufRead> {
     reader: R,
     buf: Vec<u8>,
-    start: usize,  // First valid byte position
-    end: usize,    // One past the last valid byte
+    start: usize,    // First valid byte position
+    end: usize,      // One past the last valid byte
     capacity: usize, // Buffer capacity (cached for faster calculations)
     line_number: usize,
 }
@@ -210,7 +210,7 @@ impl<R: BufRead> RawTripleStream<R> {
             line_number: 0,
         }
     }
-    
+
     /// Returns the number of bytes available in the buffer
     #[inline]
     fn available(&self) -> usize {
@@ -220,13 +220,13 @@ impl<R: BufRead> RawTripleStream<R> {
             self.capacity - self.start + self.end
         }
     }
-    
+
     /// Returns the amount of free space in the buffer
     #[inline]
     fn free_space(&self) -> usize {
         self.capacity - self.available() - 1 // -1 to avoid start==end ambiguity
     }
-    
+
     /// Fill the internal buffer with more data from the reader.
     ///
     /// Returns `true` if data was read, `false` on EOF.
@@ -235,7 +235,7 @@ impl<R: BufRead> RawTripleStream<R> {
         if self.free_space() == 0 {
             return Ok(true); // Buffer is full, but we have data
         }
-        
+
         // Determine where to place new data
         let write_pos = self.end % self.capacity;
         let write_len = if write_pos >= self.start {
@@ -245,14 +245,17 @@ impl<R: BufRead> RawTripleStream<R> {
             // We can write up to the start position
             self.start - write_pos
         };
-        
+
         // Nothing to read
         if write_len == 0 {
             return Ok(true);
         }
-        
+
         // Read more data
-        match self.reader.read(&mut self.buf[write_pos..write_pos + write_len]) {
+        match self
+            .reader
+            .read(&mut self.buf[write_pos..write_pos + write_len])
+        {
             Ok(0) => Ok(false), // EOF
             Ok(n) => {
                 self.end = (self.end + n) % self.capacity;
@@ -261,7 +264,7 @@ impl<R: BufRead> RawTripleStream<R> {
             Err(e) => Err(e),
         }
     }
-    
+
     /// Find the next newline character in the buffer.
     ///
     /// Returns the position of the newline relative to the current start position,
@@ -270,33 +273,33 @@ impl<R: BufRead> RawTripleStream<R> {
         if self.available() == 0 {
             return None;
         }
-        
+
         // Handle the wrapped case
         if self.end < self.start {
             // Search from start to end of buffer
             if let Some(pos) = memchr(b'\n', &self.buf[self.start..self.capacity]) {
                 return Some(pos);
             }
-            
+
             // If not found in first part, search from beginning to end
             if let Some(pos) = memchr(b'\n', &self.buf[0..self.end]) {
                 return Some(self.capacity - self.start + pos);
             }
-            
+
             None
         } else {
             // Simple case - search from start to end
             memchr(b'\n', &self.buf[self.start..self.end]).map(|pos| pos)
         }
     }
-    
+
     /// Gets a contiguous slice of bytes up to the given length,
     /// potentially splitting the request if it would wrap around the buffer.
     fn get_bytes(&self, len: usize) -> Vec<u8> {
         debug_assert!(len <= self.available());
-        
+
         let mut result = Vec::with_capacity(len);
-        
+
         if self.end < self.start {
             // Wrapped case
             let first_part_len = self.capacity - self.start;
@@ -312,54 +315,59 @@ impl<R: BufRead> RawTripleStream<R> {
             // Simple case
             result.extend_from_slice(&self.buf[self.start..self.start + len]);
         }
-        
+
         result
     }
 }
 
 impl<R: BufRead> Iterator for RawTripleStream<R> {
     type Item = Result<Triple>;
-    
+
     fn next(&mut self) -> Option<Self::Item> {
         loop {
             // Find a newline
             if let Some(nl_pos) = self.find_newline() {
                 // Get the line bytes (this handles wrap-around)
                 let line_bytes = self.get_bytes(nl_pos);
-                
+
                 // Update start position past the newline
                 self.start = (self.start + nl_pos + 1) % self.capacity;
                 self.line_number += 1;
-                
+
                 // Skip empty lines and comments
                 if line_bytes.is_empty() || line_bytes[0] == b'@' {
                     continue;
                 }
-                
+
                 // Convert to UTF-8 string and parse
                 // SAFETY: We trust that the input stream is valid UTF-8
                 #[cfg(debug_assertions)]
                 let is_utf8 = std::str::from_utf8(&line_bytes).is_ok();
-                
+
                 #[cfg(debug_assertions)]
                 debug_assert!(is_utf8, "Input stream contains invalid UTF-8");
-                
+
                 // In release mode, skip the UTF-8 validation for performance
                 let line = if cfg!(debug_assertions) {
                     // Safe path for debug builds
                     match std::str::from_utf8(&line_bytes) {
                         Ok(s) => s,
-                        Err(e) => return Some(Err(StreamError::Io(io::Error::new(
-                            io::ErrorKind::InvalidData,
-                            format!("Invalid UTF-8 at line {}: {}", self.line_number, e)
-                        )))),
+                        Err(e) => {
+                            return Some(Err(StreamError::Io(io::Error::new(
+                                io::ErrorKind::InvalidData,
+                                format!("Invalid UTF-8 at line {}: {}", self.line_number, e),
+                            ))))
+                        }
                     }
                 } else {
                     // Fast path for release builds
                     unsafe { std::str::from_utf8_unchecked(&line_bytes) }
                 };
-                
-                return Some(parse_line(line.trim_end_matches(&['\n', '\r'][..])).map_err(StreamError::Parse));
+
+                return Some(
+                    parse_line(line.trim_end_matches(&['\n', '\r'][..]))
+                        .map_err(StreamError::Parse),
+                );
             } else {
                 // Need more data
                 match self.fill_buf() {
@@ -369,35 +377,43 @@ impl<R: BufRead> Iterator for RawTripleStream<R> {
                         if self.available() > 0 && self.free_space() > 0 {
                             continue;
                         }
-                        
+
                         // If we have data but couldn't find a newline and can't read more,
                         // treat the remaining data as a line
                         if self.available() > 0 {
                             let line_bytes = self.get_bytes(self.available());
                             self.start = self.end; // Mark all as consumed
                             self.line_number += 1;
-                            
+
                             // Skip empty lines and comments
                             if line_bytes.is_empty() || line_bytes[0] == b'@' {
                                 continue;
                             }
-                            
+
                             // Same UTF-8 handling as above
                             let line = if cfg!(debug_assertions) {
                                 match std::str::from_utf8(&line_bytes) {
                                     Ok(s) => s,
-                                    Err(e) => return Some(Err(StreamError::Io(io::Error::new(
-                                        io::ErrorKind::InvalidData,
-                                        format!("Invalid UTF-8 at line {}: {}", self.line_number, e)
-                                    )))),
+                                    Err(e) => {
+                                        return Some(Err(StreamError::Io(io::Error::new(
+                                            io::ErrorKind::InvalidData,
+                                            format!(
+                                                "Invalid UTF-8 at line {}: {}",
+                                                self.line_number, e
+                                            ),
+                                        ))))
+                                    }
                                 }
                             } else {
                                 unsafe { std::str::from_utf8_unchecked(&line_bytes) }
                             };
-                            
-                            return Some(parse_line(line.trim_end_matches(&['\n', '\r'][..])).map_err(StreamError::Parse));
+
+                            return Some(
+                                parse_line(line.trim_end_matches(&['\n', '\r'][..]))
+                                    .map_err(StreamError::Parse),
+                            );
                         }
-                        
+
                         continue; // Buffer full but no newline, need to process more
                     }
                     Ok(false) => return None, // EOF
@@ -412,103 +428,103 @@ impl<R: BufRead> Iterator for RawTripleStream<R> {
 mod tests {
     use super::*;
     use std::io::Cursor;
-    
+
     #[test]
     fn test_basic_streaming() {
         let data = "user | name | Alice\nuser | age | 30\n";
         let cursor = Cursor::new(data);
         let stream = TripleStream::new(cursor);
-        
+
         let triples: Vec<_> = stream.collect::<Result<Vec<_>>>().unwrap();
-        
+
         assert_eq!(triples.len(), 2);
         assert_eq!(triples[0].subject, "user");
         assert_eq!(triples[0].predicate, "name");
         assert_eq!(triples[1].subject, "user");
         assert_eq!(triples[1].predicate, "age");
-        
+
         // Test RawTripleStream as well
         let cursor = Cursor::new(data);
         let stream = RawTripleStream::new(cursor);
-        
+
         let triples: Vec<_> = stream.collect::<Result<Vec<_>>>().unwrap();
-        
+
         assert_eq!(triples.len(), 2);
         assert_eq!(triples[0].subject, "user");
         assert_eq!(triples[0].predicate, "name");
         assert_eq!(triples[1].subject, "user");
         assert_eq!(triples[1].predicate, "age");
     }
-    
+
     #[test]
     fn test_empty_lines_and_comments() {
         let data = "
         @triplettes 1.0
-        
+
         user | name | Alice
-        
+
         @comment
         user | age | 30
         ";
-        
+
         let cursor = Cursor::new(data);
         let stream = TripleStream::new(cursor);
-        
+
         let triples: Vec<_> = stream.collect::<Result<Vec<_>>>().unwrap();
-        
+
         assert_eq!(triples.len(), 2);
-        
+
         // Test RawTripleStream with the same input
         let cursor = Cursor::new(data);
         let stream = RawTripleStream::new(cursor);
-        
+
         let triples: Vec<_> = stream.collect::<Result<Vec<_>>>().unwrap();
-        
+
         assert_eq!(triples.len(), 2);
     }
-    
+
     #[test]
     fn test_error_handling() {
         let data = "user | name | Alice\nbroken line\nuser | age | 30";
         let cursor = Cursor::new(data);
         let stream = TripleStream::new(cursor);
-        
+
         let results: Vec<_> = stream.collect();
-        
+
         assert_eq!(results.len(), 3);
         assert!(results[0].is_ok());
         assert!(results[1].is_err());
         assert!(results[2].is_ok());
-        
+
         // Check the error type
         if let Err(err) = &results[1] {
             match err {
-                StreamError::Parse(_) => {},
+                StreamError::Parse(_) => {}
                 _ => panic!("Expected ParseError, got {:?}", err),
             }
         }
     }
-    
+
     #[test]
     fn test_stream_error_conversions() {
         // Test IO error conversion
         let io_err = io::Error::new(io::ErrorKind::NotFound, "file not found");
         let stream_err: StreamError = io_err.into();
         assert!(matches!(stream_err, StreamError::Io(_)));
-        
+
         // Test Parse error conversion
         let parse_err = parse_line("invalid").unwrap_err();
         let stream_err: StreamError = parse_err.into();
         assert!(matches!(stream_err, StreamError::Parse(_)));
     }
-    
+
     #[test]
     fn test_ring_buffer_handling() {
         // Create a stream with a tiny buffer to force wrap-around
         let data = "a | b | c\nd | e | f\ng | h | i\nj | k | l\n";
-        
+
         let cursor = Cursor::new(data);
-        let mut stream = RawTripleStream {
+        let stream = RawTripleStream {
             reader: cursor,
             buf: vec![0; 16], // Tiny buffer to force wrap-around
             start: 0,
@@ -516,10 +532,10 @@ mod tests {
             capacity: 16,
             line_number: 0,
         };
-        
+
         // Process all lines
         let triples: Vec<_> = stream.collect::<Result<Vec<_>>>().unwrap();
-        
+
         assert_eq!(triples.len(), 4);
         assert_eq!(triples[0].subject, "a");
         assert_eq!(triples[1].subject, "d");

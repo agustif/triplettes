@@ -8,7 +8,10 @@ use crate::{Result, InvalidEscapeError};
 /// - `\|` => `|` (literal pipe)
 /// - `\n` => newline character
 ///
-/// Returns an error for any other `\x` sequence.
+/// For all other `\x` sequences, preserves both the backslash and the character.
+/// This ensures compatibility with Windows paths like "C:\Program Files".
+/// For all other `\x` sequences, preserves both the backslash and the character.
+/// This ensures compatibility with Windows paths like "C:\Program Files".
 ///
 /// # Examples
 ///
@@ -53,7 +56,12 @@ pub fn unescape(s: &str) -> Result<String> {
                 Some('\\') => result.push('\\'),  // Escaped backslash
                 Some('|') => result.push('|'),    // Escaped pipe
                 Some('n') => result.push('\n'),   // Escaped newline
-                Some(c) => return Err(InvalidEscapeError::InvalidCharacter(c).into()),  // Invalid escape
+                Some(c) => {
+                    // For unknown escape sequences, preserve the backslash and character
+                    // This ensures Windows paths like C:\Program Files work correctly
+                    result.push('\\');
+                    result.push(c);
+                },
                 None => return Err(InvalidEscapeError::TrailingBackslash.into()),     // Trailing backslash
             }
         } else {
@@ -70,6 +78,9 @@ pub fn unescape(s: &str) -> Result<String> {
 /// - `|` => `\|` (pipe)
 /// - `\` => `\\` (backslash)
 /// - newline => `\n`
+///
+/// All other characters, including control characters like CR (\r) and null (\0), 
+/// are preserved as-is according to the Triplettes specification.
 ///
 /// # Examples
 ///
@@ -106,7 +117,7 @@ pub(crate) fn escape(s: &str) -> String {
             '|' => result.push_str("\\|"),
             '\\' => result.push_str("\\\\"),
             '\n' => result.push_str("\\n"),
-            _ => result.push(c),
+            _ => result.push(c),  // Preserve all other characters exactly as they are
         }
     }
 
@@ -145,8 +156,13 @@ mod tests {
 
     #[test]
     fn test_unescape_invalid() {
-        assert!(unescape(r"a\xb").is_err());
+        // Only trailing backslash should error
         assert!(unescape(r"a\").is_err());
+        
+        // Unknown escape sequences should be preserved
+        assert_eq!(unescape(r"a\xb").unwrap(), r"a\xb");
+        assert_eq!(unescape(r"C:\Program Files").unwrap(), r"C:\Program Files");
+        assert_eq!(unescape(r"C:\Windows\System32").unwrap(), r"C:\Windows\System32");
     }
 
     #[test]
@@ -177,7 +193,7 @@ mod tests {
     
     #[test]
     fn test_escape_control_chars() {
-        // Test with various control characters
+        // Control characters should be preserved unchanged
         assert_eq!(escape("a\rb"), "a\rb");         // Carriage return
         assert_eq!(escape("a\tb"), "a\tb");         // Tab
         assert_eq!(escape("a\0b"), "a\0b");         // Null byte
@@ -198,17 +214,42 @@ mod tests {
     
     #[test]
     fn test_roundtrip_with_control_chars() {
-        // Create a string with escaped sequences and control characters
-        let triple_str = r"subject | predicate | value\|with\|pipes\nand\newlines\0and\rnulls";
-        let unescaped = unescape(triple_str).unwrap();
+        // Create a string with control characters and escaped sequences
+        let inputs = [
+            "value with \r carriage return",
+            "value with \0 null byte",
+            "value\rwith\nmixed\0control\tchars",
+            "a|b\rc\0d",
+        ];
         
-        // Verify it contains the right control characters
-        assert!(unescaped.contains('\n'));
-        assert!(unescaped.contains('\0'));
-        assert!(unescaped.contains('\r'));
+        for input in inputs {
+            // First, escape the input
+            let escaped = escape(input);
+            // Then unescape it
+            let result = unescape(&escaped).unwrap();
+            // Should get back the original
+            assert_eq!(result, input, "Roundtrip failed for: {}", input);
+        }
         
-        // Verify roundtrip
-        let escaped = escape(&unescaped);
-        assert_eq!(escaped, triple_str);
+        // Test a string with pipe characters that need escaping
+        let input_str = "subject | predicate | value|with|pipes\nand\newlines";
+        // Escape it properly - pipes will become \|
+        let escaped = escape(input_str);
+        // Verify the escaped string has the expected format
+        assert!(escaped.contains("\\|"));
+        
+        // Unescape it back
+        let unescaped = unescape(&escaped).unwrap();
+        // Should match the original input
+        assert_eq!(unescaped, input_str);
+    }
+    
+    #[test]
+    fn test_fuzzer_regression() {
+        // Test specifically with the pattern that the fuzzer found
+        let input = "t)\0(1e[*\r";
+        let escaped = escape(input);
+        let result = unescape(&escaped).unwrap();
+        assert_eq!(result, input, "Fuzzer regression test failed");
     }
 }

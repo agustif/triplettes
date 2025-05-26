@@ -40,7 +40,7 @@ proptest! {
         }
     }
 
-    /// Test that triple generators create valid triples
+    /// Test triple generators create valid triples
     #[test]
     fn test_triple_generation(triple in triple_any()) {
         // Triple should be serializable
@@ -50,24 +50,20 @@ proptest! {
         let parsed = parse_line(&serialized);
         prop_assert!(parsed.is_ok());
         
-        // In strict mode (default), numeric values are stored as strings
-        // Only compare the relevant fields based on the type
+        // With explicit type wrappers, types should be preserved
         let parsed = parsed.unwrap();
+        
+        // Check that types are preserved after serialization and parsing
         match &triple.object {
             Value::Int(i) => {
-                prop_assert_eq!(parsed.subject, triple.subject);
-                prop_assert_eq!(parsed.predicate, triple.predicate);
-                
-                // In strict mode, int becomes string
-                let expected = Value::Str(i.to_string());
-                prop_assert_eq!(parsed.object, expected);
+                // Check that the serialized form contains the expected wrapper
+                let wrapper_str = format!("i({})", i);
+                prop_assert!(serialized.contains(&wrapper_str));
+                // Type should be preserved
+                prop_assert_eq!(parsed.object, Value::Int(*i));
             },
             Value::Float(f) => {
-                prop_assert_eq!(parsed.subject, triple.subject);
-                prop_assert_eq!(parsed.predicate, triple.predicate);
-                
-                // In strict mode, float becomes string
-                // Handle float representation consistently with serialization
+                // Float serialization is more complex due to formatting
                 let float_str = if f.fract() == 0.0 && f.is_finite() {
                     format!("{}.0", f)
                 } else if f.is_nan() {
@@ -79,8 +75,18 @@ proptest! {
                 } else {
                     f.to_string()
                 };
-                let expected = Value::Str(float_str);
-                prop_assert_eq!(parsed.object, expected);
+                // Check that the serialized form contains the expected wrapper
+                let wrapper_str = format!("f({})", float_str);
+                prop_assert!(serialized.contains(&wrapper_str));
+                // Type should be preserved (except for NaN equality)
+                if f.is_nan() {
+                    match parsed.object {
+                        Value::Float(p) => prop_assert!(p.is_nan()),
+                        _ => prop_assert!(false, "Expected Float NaN, got {:?}", parsed.object),
+                    }
+                } else {
+                    prop_assert_eq!(parsed.object, Value::Float(*f));
+                }
             },
             _ => {
                 // For non-numeric values, exact match is expected
@@ -154,31 +160,31 @@ proptest! {
         let triple = Triple::new("subject".to_string(), "predicate".to_string(), v.clone());
         let serialized = to_string(&triple);
         
-        // And parseable back to a value
-        let parsed = parse_line(&serialized).unwrap();
-        
-        // In strict mode (default), numeric strings stay as strings
+        // Should include proper type wrappers
         match &v {
             Value::Int(i) => {
-                let expected = Value::Str(i.to_string());
-                prop_assert_eq!(parsed.object, expected);
+                // Check for i(n) wrapper
+                let wrapper_str = format!("i({})", i);
+                prop_assert!(serialized.contains(&wrapper_str));
             },
             Value::Float(f) => {
-                // Handle float representation consistently
-                // Whole floats get .0 appended in serialization
+                // Check for f(n) wrapper
                 let float_str = if f.fract() == 0.0 && f.is_finite() {
                     format!("{}.0", f)
                 } else {
                     f.to_string()
                 };
-                let expected = Value::Str(float_str);
-                prop_assert_eq!(parsed.object, expected);
+                let wrapper_str = format!("f({})", float_str);
+                prop_assert!(serialized.contains(&wrapper_str));
             },
-            _ => {
-                // For non-numeric values, expect exact match
-                prop_assert_eq!(triple, parsed);
-            }
+            _ => {} // No specific format needed for other types
         }
+        
+        // And parseable back to a value
+        let parsed = parse_line(&serialized).unwrap();
+        
+        // With explicit wrappers, the original type should be preserved
+        prop_assert_eq!(triple, parsed);
     }
 }
 

@@ -49,10 +49,35 @@ fn test_manual_roundtrip() {
     );
     
     // Test serialization and parsing for each type
-    for triple in [triple_str, triple_int, triple_float, triple_bool, triple_null] {
+    for triple in [triple_str, triple_bool, triple_null] {
+        // These types don't involve coercion differences
         let serialized = to_string(&triple);
         let parsed = parse_line(&serialized).unwrap();
         assert_eq!(triple, parsed);
+    }
+    
+    // Handle numeric types separately - they're serialized as strings by default
+    // but can be explicitly wrapped
+    {
+        // Integer test
+        let serialized = to_string(&triple_int);
+        // Should contain explicit wrapper i(42)
+        assert!(serialized.contains("i(42)"));
+        let parsed = parse_line(&serialized).unwrap();
+        assert_eq!(parsed.subject, "test");
+        assert_eq!(parsed.predicate, "int");
+        assert_eq!(parsed.object, Value::Int(42));
+    }
+    
+    {
+        // Float test
+        let serialized = to_string(&triple_float);
+        // Should contain explicit wrapper f(3.14)
+        assert!(serialized.contains("f(3.14)"));
+        let parsed = parse_line(&serialized).unwrap();
+        assert_eq!(parsed.subject, "test");
+        assert_eq!(parsed.predicate, "float");
+        assert_eq!(parsed.object, Value::Float(3.14));
     }
 }
 

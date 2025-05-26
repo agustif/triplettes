@@ -2,12 +2,16 @@
 //
 // This module provides functionality for parsing Triplettes lines into Triple objects.
 
-#[allow(clippy::module_inception)]
-mod parse;
 pub mod unescape;
+mod fast_split;
+#[cfg(feature = "simd")]
 mod simd_split;
+mod parse_line;
 
-pub use parse::parse_line;
+// Main parser implementation - uses simd_split utilities
+pub use parse_line::parse_line;
 
-// Re-export internal functions for use within the crate
+// Internal utilities for other modules
+pub(crate) use fast_split::find_two_pipes;
+#[cfg(feature = "simd")]
 pub(crate) use simd_split::extract_triple_parts;

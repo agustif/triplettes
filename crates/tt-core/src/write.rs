@@ -20,12 +20,16 @@ pub fn to_string(triple: &Triple) -> String {
     let escaped_subject = escape(&triple.subject);
     let escaped_predicate = escape(&triple.predicate);
     
-    // Handle object value with special consideration for floats
+    // Handle object value with special consideration for different types
     let escaped_object = match &triple.object {
         Value::Str(s) => escape(s),
+        Value::Int(i) => {
+            // Add explicit integer wrapper
+            alloc::format!("i({})", i)
+        },
         Value::Float(f) => {
-            // Ensure float representation preserves type information
-            if f.fract() == 0.0 && f.is_finite() {
+            // Add explicit float wrapper with proper formatting
+            let float_str = if f.fract() == 0.0 && f.is_finite() {
                 // For whole numbers, add .0 to ensure it's recognized as a float
                 // For -0.0, this preserves the negative sign: -0.0
                 alloc::format!("{}.0", f)
@@ -41,9 +45,11 @@ pub fn to_string(triple: &Triple) -> String {
             } else {
                 // Regular float formatting for non-whole numbers
                 f.to_string()
-            }
+            };
+            alloc::format!("f({})", float_str)
         },
-        _ => triple.object.to_string(), // Other values don't need special handling
+        Value::Bool(b) => b.to_string(), // booleans are auto-coerced
+        Value::Null => "null".to_string(), // null is auto-coerced
     };
     
     alloc::format!(

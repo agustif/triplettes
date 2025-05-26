@@ -6,3 +6,6 @@
 # everyone who runs the test benefits from these saved cases.
 cc 296057db12f1494164a48c81203b4be4497c796a14aeebb7bcc5d88cc1564dbc # shrinks to triple = Triple { subject: "A", predicate: "A", object: Float(0.0) }
 cc c7cc6bf71de3637a4ca8f34abebf97f1f72ccfce36b39635721b45ca96fedbfe # shrinks to s = "\\"
+cc 48689a36f6310defd3e494f0cbdbb23373be9973407cd5d0f54095b281845007 # shrinks to v = Str("0")
+cc 9a2ba41d590bdbb9c20d280db4ad52c7c31ccc1ea0ea94f22f4d62d57059e8e6 # shrinks to v = Float(0.0)
+cc 4dc7ed893b98f8b17e2cc110dde6c0c033cb92ecf9119a36dc214b79c2438ade # shrinks to s = "a "
