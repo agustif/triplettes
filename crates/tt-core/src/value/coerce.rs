@@ -10,8 +10,8 @@ use crate::Value;
 /// The coercion order is:
 /// 1. Boolean (`true`/`false`)
 /// 2. Null (`null`)
-/// 3. Integer (i64)
-/// 4. Float (f64)
+/// 3. Float with decimal point or exponent notation (e.g. "3.14" or "1e10")
+/// 4. Integer (i64)
 /// 5. String (fallback)
 ///
 /// # Examples
@@ -25,6 +25,9 @@ use crate::Value;
 /// #     if is_null(s) {
 /// #         return Value::Null;
 /// #     }
+/// #     if is_explicit_float(s) {
+/// #         return Value::Float(s.parse().unwrap());
+/// #     }
 /// #     if is_int(s) {
 /// #         return Value::Int(s.parse().unwrap());
 /// #     }
@@ -35,11 +38,14 @@ use crate::Value;
 /// # }
 /// # fn is_bool(s: &str) -> bool { s == "true" || s == "false" }
 /// # fn is_null(s: &str) -> bool { s == "null" }
+/// # fn is_explicit_float(s: &str) -> bool { s.contains('.') || s.contains('e') || s.contains('E') || s == "-0.0" }
 /// # fn is_int(s: &str) -> bool { s.parse::<i64>().is_ok() }
 /// # fn is_float(s: &str) -> bool { s.parse::<f64>().is_ok() }
 ///
 /// assert_eq!(coerce("42"), Value::Int(42));
 /// assert_eq!(coerce("2.5"), Value::Float(2.5));
+/// assert_eq!(coerce("1e10"), Value::Float(1e10));
+/// assert_eq!(coerce("-0.0"), Value::Float(-0.0));
 /// assert_eq!(coerce("true"), Value::Bool(true));
 /// assert_eq!(coerce("null"), Value::Null);
 /// assert_eq!(coerce("hello"), Value::Str("hello".into()));
@@ -57,12 +63,19 @@ pub fn coerce(s: &str) -> Value {
         return Value::Null;
     }
 
-    // Try integer
+    // Check if it looks explicitly like a float (has decimal point, exponent, or is -0.0)
+    if is_explicit_float(trimmed) {
+        if let Ok(f) = trimmed.parse::<f64>() {
+            return Value::Float(f);
+        }
+    }
+    
+    // Try integer (only if it doesn't look like a float)
     if is_int(trimmed) {
         return Value::Int(trimmed.parse().unwrap());
     }
 
-    // Try float
+    // Try float as fallback (for cases that parse as float but not int)
     if is_float(trimmed) {
         return Value::Float(trimmed.parse().unwrap());
     }
@@ -147,6 +160,26 @@ pub fn is_int(s: &str) -> bool {
 /// ```
 pub fn is_float(s: &str) -> bool {
     s.parse::<f64>().is_ok()
+}
+
+/// Checks if a string is explicitly formatted as a float.
+///
+/// Looks for decimal points, scientific notation, or negative zero.
+///
+/// # Examples
+///
+/// ```
+/// # fn is_explicit_float(s: &str) -> bool {
+/// #     s.contains('.') || s.contains('e') || s.contains('E') || s == "-0.0"
+/// # }
+/// assert!(is_explicit_float("2.5"));       // decimal point
+/// assert!(is_explicit_float("1e10"));      // lowercase e
+/// assert!(is_explicit_float("1.5E-10"));   // uppercase E
+/// assert!(is_explicit_float("-0.0"));      // negative zero
+/// assert!(!is_explicit_float("42"));       // not explicit float format
+/// ```
+pub fn is_explicit_float(s: &str) -> bool {
+    s.contains('.') || s.contains('e') || s.contains('E') || s == "-0.0"
 }
 
 /// Checks if a string represents a wrapped type literal.
@@ -380,6 +413,27 @@ mod tests {
         assert!(!is_float(""));
         assert!(!is_float("3.14.15"));
     }
+    
+    #[test]
+    fn test_is_explicit_float() {
+        // Strings with decimal points
+        assert!(is_explicit_float("3.14"));
+        assert!(is_explicit_float("0.0"));
+        assert!(is_explicit_float("-0.0"));
+        assert!(is_explicit_float("42.0"));
+        
+        // Scientific notation
+        assert!(is_explicit_float("1e10"));
+        assert!(is_explicit_float("1E10"));
+        assert!(is_explicit_float("1.5e-10"));
+        assert!(is_explicit_float("1.5E-10"));
+        
+        // Not explicit floats
+        assert!(!is_explicit_float("42"));
+        assert!(!is_explicit_float("-123"));
+        assert!(!is_explicit_float("0"));
+        assert!(!is_explicit_float("abc"));
+    }
 
     #[test]
     fn test_coerce_precedence() {
@@ -413,6 +467,16 @@ mod tests {
         // Scientific notation
         assert_eq!(coerce("1e10"), Value::Float(1e10));
         assert_eq!(coerce("-1.5e-10"), Value::Float(-1.5e-10));
+        
+        // Large floating point values that look like integers
+        assert_eq!(coerce("3.706494206206613e16"), Value::Float(3.706494206206613e16));
+        
+        // Negative zero
+        assert_eq!(coerce("-0.0"), Value::Float(-0.0));
+        
+        // Float values with whole number representation
+        assert_eq!(coerce("42.0"), Value::Float(42.0));
+        assert_eq!(coerce("0.0"), Value::Float(0.0));
     }
 
     #[test]
@@ -478,5 +542,11 @@ mod tests {
 
         // Invalid wrapped types fall back to string
         assert_eq!(coerce_enhanced("i(abc)"), Value::Str("i(abc)".into()));
+        
+        // Edge cases for float detection
+        assert_eq!(coerce_enhanced("3.706494206206613e16"), Value::Float(3.706494206206613e16));
+        assert_eq!(coerce_enhanced("-0.0"), Value::Float(-0.0));
+        assert_eq!(coerce_enhanced("42.0"), Value::Float(42.0));
+        assert_eq!(coerce_enhanced("1e10"), Value::Float(1e10));
     }
 }

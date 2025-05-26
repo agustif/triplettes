@@ -1,0 +1,57 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'crates/**/*.rs'
+      - 'Cargo.toml'
+      - 'crates/*/Cargo.toml'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'crates/**/*.rs'
+      - 'Cargo.toml'
+      - 'crates/*/Cargo.toml'
+  workflow_dispatch:  # Allow manual triggering
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-C target-cpu=native"
+
+jobs:
+  benchmark:
+    name: Run benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+      
+      - name: Setup CPU governor
+        run: |
+          echo "Setting CPU governor to performance mode"
+          echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor || true
+          cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor || true
+      
+      - name: Cache dependencies
+        uses: Swatinem/rust-cache@v2
+      
+      - name: Run benchmarks
+        run: |
+          # Warm-up run
+          cargo bench --profile release --package bench -- --warm-up-time 3
+          
+          # Actual benchmark run
+          cargo bench --profile release --package bench -- --warm-up-time 5 --measurement-time 10
+      
+      - name: Archive benchmark results
+        uses: actions/upload-artifact@v3
+        with:
+          name: benchmark-results
+          path: |
+            target/criterion/
+            target/benchmark-reports/

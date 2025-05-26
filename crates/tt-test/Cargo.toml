@@ -1,0 +1,23 @@
+[package]
+name = "tt-test"
+description = "Testing utilities and generators for Triplettes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+tt-core = { path = "../tt-core" }
+proptest = { workspace = true }
+once_cell = "1.19"
+regex = "1.10"
+
+[dev-dependencies]
+criterion = { workspace = true }
+insta = { workspace = true }
+
+[features]
+default = []
+
+[lib]
+name = "tt_test"

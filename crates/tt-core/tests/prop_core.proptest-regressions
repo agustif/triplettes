@@ -1,0 +1,10 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc e15ad51abfb0327dbe9b1985bb5f95c78fb1a30e09b1e89970d495eb0275e1c7 # shrinks to text = "\\\\"
+cc 48d30ab3030e3d0474899bb3f7172793bd43c598cc6fb39073b38e911380c310 # shrinks to text = " a"
+cc 894024370aca3d6507768d87aea8fa0fc4081ec76ed6f2c0bc5228e43b4b0415 # shrinks to s = "0\t"
+cc 35c0704f300a65a7de80f102a8fe370ee9ce3b4907c67049356f5f0802d11e8d # shrinks to triple = Triple { subject: "A", predicate: "A", object: Float(-0.0) }

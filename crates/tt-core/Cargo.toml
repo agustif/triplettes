@@ -10,9 +10,12 @@ authors = ["Triplettes Contributors"]
 default = []
 std = []
 crc = ["dep:crc32fast"]
+# Use this feature to enable explicit SIMD optimizations
+simd-accelerated = []
 
 [dependencies]
 crc32fast = { version = "1.3", optional = true }
+memchr = { version = "2", default-features = true }
 
 [dev-dependencies]
 quickcheck = "1.0"
@@ -20,6 +23,7 @@ insta = { workspace = true }
 trybuild = { workspace = true }
 criterion = { workspace = true }
 proptest = { workspace = true }
+tt-test = { path = "../tt-test" }
 
 [lib]
 name = "tt_core"

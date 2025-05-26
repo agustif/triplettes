@@ -168,9 +168,16 @@ fn bench_token_count_tiny(c: &mut Criterion) {
     let json_tokens = bpe.encode_with_special_tokens(&json_content).len();
     let yaml_tokens = bpe.encode_with_special_tokens(&yaml_content).len();
     
-    println!("Tiny dataset token counts - TT: {}, JSON: {}, YAML: {}", tt_tokens, json_tokens, yaml_tokens);
-    println!("TT vs JSON: {:.1}% tokens", (tt_tokens as f64 / json_tokens as f64) * 100.0);
-    println!("TT vs YAML: {:.1}% tokens", (tt_tokens as f64 / yaml_tokens as f64) * 100.0);
+    println!("\n==== TOKEN ANALYSIS: TINY DATASET ====");
+    println!("Triplettes: {} tokens", tt_tokens);
+    println!("JSON:       {} tokens", json_tokens);
+    println!("YAML:       {} tokens", yaml_tokens);
+    println!("TT vs JSON: {:.1}% tokens ({:.1}% savings)", 
+             (tt_tokens as f64 / json_tokens as f64) * 100.0,
+             (1.0 - (tt_tokens as f64 / json_tokens as f64)) * 100.0);
+    println!("TT vs YAML: {:.1}% tokens ({:.1}% savings)", 
+             (tt_tokens as f64 / yaml_tokens as f64) * 100.0,
+             (1.0 - (tt_tokens as f64 / yaml_tokens as f64)) * 100.0);
     
     group.throughput(Throughput::Elements(tt_tokens as u64));
     
@@ -200,7 +207,10 @@ fn bench_token_count_config(c: &mut Criterion) {
     let json_tokens = bpe.encode_with_special_tokens(&json_content).len();
     let yaml_tokens = bpe.encode_with_special_tokens(&yaml_content).len();
     
-    println!("Config dataset token counts - TT: {}, JSON: {}, YAML: {}", tt_tokens, json_tokens, yaml_tokens);
+    println!("\n==== TOKEN ANALYSIS: CONFIG DATASET ====");
+    println!("Triplettes: {} tokens", tt_tokens);
+    println!("JSON:       {} tokens", json_tokens);
+    println!("YAML:       {} tokens", yaml_tokens);
     println!("TT vs JSON: {:.1}% tokens ({:.1}% savings)", 
         (tt_tokens as f64 / json_tokens as f64) * 100.0,
         (1.0 - (tt_tokens as f64 / json_tokens as f64)) * 100.0);
@@ -236,7 +246,10 @@ fn bench_token_count_logs(c: &mut Criterion) {
     let json_tokens = bpe.encode_with_special_tokens(&json_content).len();
     let yaml_tokens = bpe.encode_with_special_tokens(&yaml_content).len();
     
-    println!("Logs dataset token counts - TT: {}, JSON: {}, YAML: {}", tt_tokens, json_tokens, yaml_tokens);
+    println!("\n==== TOKEN ANALYSIS: LOGS DATASET ====");
+    println!("Triplettes: {} tokens", tt_tokens);
+    println!("JSON:       {} tokens", json_tokens);
+    println!("YAML:       {} tokens", yaml_tokens);
     println!("TT vs JSON: {:.1}% tokens ({:.1}% savings)", 
         (tt_tokens as f64 / json_tokens as f64) * 100.0,
         (1.0 - (tt_tokens as f64 / json_tokens as f64)) * 100.0);
@@ -288,7 +301,8 @@ fn bench_llm_cost_analysis(c: &mut Criterion) {
     let json_cost = (json_tokens as f64 / 1000.0) * GPT4O_INPUT_COST_PER_1K + (OUTPUT_TOKENS as f64 / 1000.0) * GPT4O_OUTPUT_COST_PER_1K;
     let yaml_cost = (yaml_tokens as f64 / 1000.0) * GPT4O_INPUT_COST_PER_1K + (OUTPUT_TOKENS as f64 / 1000.0) * GPT4O_OUTPUT_COST_PER_1K;
     
-    println!("GPT-4o Cost Analysis (per request):");
+    println!("\n==== GPT-4o COST ANALYSIS ====");
+    println!("Per request:");
     println!("  Triplettes: {} tokens, ${:.6}", tt_tokens, tt_cost);
     println!("  JSON:       {} tokens, ${:.6}", json_tokens, json_cost);
     println!("  YAML:       {} tokens, ${:.6}", yaml_tokens, yaml_cost);
@@ -296,10 +310,17 @@ fn bench_llm_cost_analysis(c: &mut Criterion) {
     println!("  TT savings vs YAML: ${:.6} ({:.1}%)", yaml_cost - tt_cost, ((yaml_cost - tt_cost) / yaml_cost) * 100.0);
     
     // At scale: 1000 requests per day
-    println!("Daily cost (1000 requests):");
+    println!("\nDaily cost (1000 requests):");
     println!("  Triplettes: ${:.2}", tt_cost * 1000.0);
     println!("  JSON:       ${:.2}", json_cost * 1000.0);
     println!("  YAML:       ${:.2}", yaml_cost * 1000.0);
+    
+    // At scale: 1M requests per month
+    println!("\nMonthly cost (1M requests):");
+    println!("  Triplettes: ${:.2}", tt_cost * 1000000.0);
+    println!("  JSON:       ${:.2}", json_cost * 1000000.0);
+    println!("  YAML:       ${:.2}", yaml_cost * 1000000.0);
+    println!("  Monthly savings vs JSON: ${:.2}", (json_cost - tt_cost) * 1000000.0);
     
     let mut group = c.benchmark_group("llm_cost_simulation");
     group.throughput(Throughput::Elements(tt_tokens as u64));
@@ -331,9 +352,12 @@ fn bench_model_comparison(c: &mut Criterion) {
     let tt_cl100k = cl100k.encode_with_special_tokens(&config_tt).len();
     let json_cl100k = cl100k.encode_with_special_tokens(&config_json).len();
     
-    println!("Model tokenizer comparison:");
-    println!("  cl100k_base (GPT-4/3.5): TT={}, JSON={}, ratio={:.3}", 
-        tt_cl100k, json_cl100k, tt_cl100k as f64 / json_cl100k as f64);
+    println!("\n==== MODEL TOKENIZER COMPARISON ====");
+    println!("cl100k_base (GPT-4/3.5):");
+    println!("  Triplettes: {} tokens", tt_cl100k);
+    println!("  JSON:       {} tokens", json_cl100k);
+    println!("  Ratio:      {:.3} (TT/JSON)", tt_cl100k as f64 / json_cl100k as f64);
+    println!("  Savings:    {:.1}%", (1.0 - (tt_cl100k as f64 / json_cl100k as f64)) * 100.0);
     
     group.throughput(Throughput::Elements(tt_cl100k as u64));
     

@@ -19,11 +19,11 @@
   - [ ] test: `triple!()` with wrong argument types
   - [ ] test: `err!()` with invalid error variants
 
-- [ ] **T-3** Integrate criterion for performance benchmarks - 1d
-  - [ ] file: `crates/bench/` - dedicated benchmark crate
-  - [ ] bench: parse_line vs serde_json vs serde_yaml
-  - [ ] bench: token counting with tiktoken-rs (LLM cost analysis)
-  - [ ] output: HTML reports, regression detection
+- [x] **T-3** Integrate criterion for performance benchmarks - 1d
+  - [x] file: `crates/bench/` - dedicated benchmark crate
+  - [x] bench: parse_line vs serde_json vs serde_yaml
+  - [x] bench: token counting with tiktoken-rs (LLM cost analysis)
+  - [x] output: HTML reports, regression detection
 
 - [ ] **T-4** Add proptest for enhanced property testing - ½d
   - [ ] replace quickcheck with proptest in workspace deps

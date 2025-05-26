@@ -1,0 +1,68 @@
+name: fuzz
+
+on:
+  schedule: [{cron: "0 3 * * *"}]   # nightly
+  pull_request: 
+    paths: ["crates/tt-core/**", "fuzz/**"]
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      
+      - name: Install cargo-fuzz
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      
+      - name: Run roundtrip fuzzer (short run for PRs)
+        run: cd triple && cargo fuzz run roundtrip -- -runs=50000 -max_total_time=300
+      
+      - name: Run parse_only fuzzer (short run)
+        run: cd triple && cargo fuzz run parse_only -- -runs=25000 -max_total_time=150
+      
+      - name: Run mixed_unicode fuzzer (short run)
+        run: cd triple && cargo fuzz run mixed_unicode -- -runs=25000 -max_total_time=150
+      
+      - name: Upload any crash artifacts
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v3
+        with:
+          name: fuzz-crashes
+          path: triple/fuzz/artifacts/
+          if-no-files-found: ignore
+
+  nightly-extended:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      
+      - name: Install cargo-fuzz
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      
+      - name: Run extended roundtrip fuzzing
+        run: cd triple && cargo fuzz run roundtrip -- -max_total_time=3600
+      
+      - name: Upload crash artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v3
+        with:
+          name: nightly-fuzz-crashes
+          path: triple/fuzz/artifacts/
+          if-no-files-found: ignore

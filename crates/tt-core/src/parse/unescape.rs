@@ -1,5 +1,5 @@
-use crate::{InvalidEscapeError, Result};
 use alloc::string::String;
+use crate::{Result, InvalidEscapeError};
 
 /// Unescapes a string with escape sequences.
 ///
@@ -46,15 +46,15 @@ pub fn unescape(s: &str) -> Result<String> {
     // Process escape sequences
     let mut result = String::with_capacity(s.len());
     let mut chars = s.chars();
-
+    
     while let Some(c) = chars.next() {
         if c == '\\' {
             match chars.next() {
-                Some('\\') => result.push('\\'), // Escaped backslash
-                Some('|') => result.push('|'),   // Escaped pipe
-                Some('n') => result.push('\n'),  // Escaped newline
-                Some(c) => return Err(InvalidEscapeError::InvalidCharacter(c).into()), // Invalid escape
-                None => return Err(InvalidEscapeError::TrailingBackslash.into()), // Trailing backslash
+                Some('\\') => result.push('\\'),  // Escaped backslash
+                Some('|') => result.push('|'),    // Escaped pipe
+                Some('n') => result.push('\n'),   // Escaped newline
+                Some(c) => return Err(InvalidEscapeError::InvalidCharacter(c).into()),  // Invalid escape
+                None => return Err(InvalidEscapeError::TrailingBackslash.into()),     // Trailing backslash
             }
         } else {
             result.push(c);
@@ -93,15 +93,14 @@ pub fn unescape(s: &str) -> Result<String> {
 /// let result = escape("line1\nline2");
 /// assert_eq!(result, r"line1\nline2");
 /// ```
-#[allow(dead_code)]
-pub fn escape(s: &str) -> String {
+pub(crate) fn escape(s: &str) -> String {
     // Fast path: if there are no special chars, return the string as is
     if !s.contains(&['|', '\\', '\n'][..]) {
         return s.into();
     }
 
     let mut result = String::with_capacity(s.len() * 2);
-
+    
     for c in s.chars() {
         match c {
             '|' => result.push_str("\\|"),
@@ -175,6 +174,19 @@ mod tests {
     fn test_escape_multiple() {
         assert_eq!(escape("a|b\\c\nd"), r"a\|b\\c\nd");
     }
+    
+    #[test]
+    fn test_escape_control_chars() {
+        // Test with various control characters
+        assert_eq!(escape("a\rb"), "a\rb");         // Carriage return
+        assert_eq!(escape("a\tb"), "a\tb");         // Tab
+        assert_eq!(escape("a\0b"), "a\0b");         // Null byte
+        
+        // Mix of control chars and escapable chars
+        assert_eq!(escape("a\r|b"), "a\r\\|b");
+        assert_eq!(escape("a\r\\b"), "a\r\\\\b");
+        assert_eq!(escape("a\r\nb"), "a\r\\nb");
+    }
 
     #[test]
     fn test_roundtrip() {
@@ -182,5 +194,21 @@ mod tests {
         let unescaped = unescape(original).unwrap();
         let escaped = escape(&unescaped);
         assert_eq!(escaped, original);
+    }
+    
+    #[test]
+    fn test_roundtrip_with_control_chars() {
+        // Create a string with escaped sequences and control characters
+        let triple_str = r"subject | predicate | value\|with\|pipes\nand\newlines\0and\rnulls";
+        let unescaped = unescape(triple_str).unwrap();
+        
+        // Verify it contains the right control characters
+        assert!(unescaped.contains('\n'));
+        assert!(unescaped.contains('\0'));
+        assert!(unescaped.contains('\r'));
+        
+        // Verify roundtrip
+        let escaped = escape(&unescaped);
+        assert_eq!(escaped, triple_str);
     }
 }

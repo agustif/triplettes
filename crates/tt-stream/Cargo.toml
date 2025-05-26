@@ -1,0 +1,32 @@
+[package]
+name = "tt-stream"
+description = "Streaming parser for Triplettes format"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+tt-core = { path = "../tt-core" }
+memchr = "2"
+
+[features]
+default = ["std"]
+std = []
+async = ["dep:futures"]
+
+[dependencies.futures]
+version = "0.3"
+optional = true
+
+[dev-dependencies]
+criterion = { workspace = true }
+proptest = { workspace = true }
+insta = { workspace = true }
+
+[[bench]]
+name = "stream_bench"
+harness = false
+
+[lib]
+name = "tt_stream"

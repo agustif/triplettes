@@ -1,0 +1,46 @@
+[package]
+name = "triple-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tt-core = { path = "../crates/tt-core" }
+
+# Prevent this from interfering with workspaces
+[workspace]
+members = ["."]
+
+# Fuzz targets
+[[bin]]
+name = "roundtrip"
+path = "fuzz_targets/roundtrip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_only"
+path = "fuzz_targets/parse_only.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mixed_unicode"
+path = "fuzz_targets/mixed_unicode.rs"
+test = false
+doc = false
+bench = false
+
+[package.metadata.fuzz]
+targets = ["roundtrip", "parse_only", "mixed_unicode"]
+
+[fuzz.targets]
+roundtrip = { dictionary = "dictionary.txt" }
+parse_only = { dictionary = "dictionary.txt" }
+mixed_unicode = { dictionary = "dictionary.txt" }

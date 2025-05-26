@@ -1,55 +1,9 @@
 use proptest::prelude::*;
 use tt_core::{parse_line, to_string, triple, Triple, Value};
 
-// Generators for valid triple components
-fn arb_identifier() -> impl Strategy<Value = String> {
-    "[a-zA-Z][a-zA-Z0-9_.-]*"
-        .prop_map(|s| s.to_string())
-}
-
-fn arb_simple_string() -> impl Strategy<Value = String> {
-    "[a-zA-Z0-9_.-]+".prop_map(|s| s.to_string())
-}
-
-fn arb_string_with_spaces() -> impl Strategy<Value = String> {
-    "[ a-zA-Z0-9_.-]+".prop_map(|s| s.trim().to_string())
-}
-
-fn arb_escaped_string() -> impl Strategy<Value = String> {
-    prop::collection::vec(
-        prop_oneof![
-            "[a-zA-Z0-9 _.-]+".prop_map(|s| s.to_string()),
-            Just("\\|".to_string()),
-            Just("\\\\".to_string()),
-            Just("\\n".to_string()),
-        ],
-        1..10
-    ).prop_map(|parts| parts.join(""))
-}
-
-fn arb_value() -> impl Strategy<Value = Value> {
-    prop_oneof![
-        arb_simple_string().prop_map(Value::Str),
-        any::<i64>().prop_map(Value::Int),
-        any::<f64>().prop_filter("must be finite", |f| f.is_finite()).prop_map(Value::Float),
-        any::<bool>().prop_map(Value::Bool),
-        Just(Value::Null),
-    ]
-}
-
-fn arb_triple() -> impl Strategy<Value = Triple> {
-    (arb_identifier(), arb_identifier(), arb_value())
-        .prop_map(|(subject, predicate, object)| {
-            Triple::new(subject, predicate, object)
-        })
-}
-
-fn arb_triple_with_escapes() -> impl Strategy<Value = Triple> {
-    (arb_escaped_string(), arb_escaped_string(), arb_escaped_string())
-        .prop_map(|(subject, predicate, object)| {
-            Triple::new(subject, predicate, Value::Str(object))
-        })
-}
+// Import shared generators
+mod common;
+use common::*;
 
 // Property tests
 proptest! {
@@ -135,7 +89,7 @@ proptest! {
         }
     }
 
-    fn test_null_coercion() {
+    fn test_null_coercion(_dummy in Just(())) {
         let input = "subject | predicate | null";
         let triple = parse_line(input).unwrap();
         prop_assert_eq!(triple.object, Value::Null);

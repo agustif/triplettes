@@ -1,4 +1,4 @@
-use super::unescape;
+use super::unescape::unescape;
 use crate::{coerce_enhanced, triple, InvalidTripleError, Result, Triple};
 
 /// Parse a single line into a Triple
@@ -34,50 +34,47 @@ pub fn parse_line(line: &str) -> Result<Triple> {
         return Err(InvalidTripleError::EmptyLine.into());
     }
 
-    // Count pipes to provide better error messages
-    let pipe_count = line.matches('|').count();
-    if pipe_count == 0 {
-        return Err(InvalidTripleError::MissingPipe.into());
+    // ---------------------------------------------
+    // SIMD-accelerated triple extraction
+    // ---------------------------------------------
+    
+    // Extract the three parts using SIMD-optimized search
+    match crate::parse::extract_triple_parts(line) {
+        Ok((subject_raw, predicate_raw, object_raw)) => {
+            // Extract and process subject
+            let subject_trimmed = subject_raw.trim();
+            if subject_trimmed.is_empty() {
+                return Err(InvalidTripleError::EmptySubject.into());
+            }
+            let subject = unescape(subject_trimmed)?;
+
+            // Extract and process predicate
+            let predicate_trimmed = predicate_raw.trim();
+            if predicate_trimmed.is_empty() {
+                return Err(InvalidTripleError::EmptyPredicate.into());
+            }
+            let predicate = unescape(predicate_trimmed)?;
+
+            // Extract and process object
+            let object_trimmed = object_raw.trim();
+            if object_trimmed.is_empty() {
+                return Err(InvalidTripleError::EmptyObject.into());
+            }
+
+            let object_str = unescape(object_trimmed)?;
+
+            // Apply type coercion to detect appropriate scalar types
+            let object = coerce_enhanced(&object_str);
+
+            Ok(triple!(subject, predicate, object))
+        },
+        // Handle error cases based on pipe count
+        Err(pipe_count) => match pipe_count {
+            0 => Err(InvalidTripleError::MissingPipe.into()),
+            1 => Err(InvalidTripleError::TooFewComponents.into()),
+            _ => Err(InvalidTripleError::TooManyComponents.into()),
+        }
     }
-    if pipe_count == 1 {
-        return Err(InvalidTripleError::TooFewComponents.into());
-    }
-    if pipe_count > 2 {
-        return Err(InvalidTripleError::TooManyComponents.into());
-    }
-
-    // Split on pipe characters (we know there are exactly 2)
-    let mut parts = line.splitn(3, '|');
-
-    // Extract and process subject
-    let subject_raw = parts.next().unwrap(); // Safe: we know there are 3 parts
-    let subject_trimmed = subject_raw.trim();
-    if subject_trimmed.is_empty() {
-        return Err(InvalidTripleError::EmptySubject.into());
-    }
-    let subject = unescape(subject_trimmed)?;
-
-    // Extract and process predicate
-    let predicate_raw = parts.next().unwrap(); // Safe: we know there are 3 parts
-    let predicate_trimmed = predicate_raw.trim();
-    if predicate_trimmed.is_empty() {
-        return Err(InvalidTripleError::EmptyPredicate.into());
-    }
-    let predicate = unescape(predicate_trimmed)?;
-
-    // Extract and process object
-    let object_raw = parts.next().unwrap(); // Safe: we know there are 3 parts
-    let object_trimmed = object_raw.trim();
-    if object_trimmed.is_empty() {
-        return Err(InvalidTripleError::EmptyObject.into());
-    }
-
-    let object_str = unescape(object_trimmed)?;
-
-    // Apply type coercion to detect appropriate scalar types
-    let object = coerce_enhanced(&object_str);
-
-    Ok(triple!(subject, predicate, object))
 }
 
 #[cfg(test)]
@@ -165,6 +162,13 @@ mod tests {
 
         // Too many pipes
         let result = parse_line("user | name | value | extra");
+        assert!(matches!(
+            result,
+            Err(Error::InvalidTriple(InvalidTripleError::TooManyComponents))
+        ));
+        
+        // Edge case - pipe at end
+        let result = parse_line("user | predicate | object |");
         assert!(matches!(
             result,
             Err(Error::InvalidTriple(InvalidTripleError::TooManyComponents))

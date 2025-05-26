@@ -1,0 +1,27 @@
+# Configuration for proptest
+# See https://docs.rs/proptest/latest/proptest/config/struct.Config.html
+
+# Number of test cases to run
+cases = 100
+
+# Configure a stable RNG seed for deterministic behavior
+# Comment out to use a random seed
+# rng_seed = 12345
+
+# Fail after this many successful tests if we haven't already found a failing input
+# Uncomment to enable
+# max_global_rejects = 65536
+
+# Only run one test thread to avoid resource contention
+threads = 1
+
+# Fork is disabled (can help with panic handling in some environments)
+fork = false
+
+# Don't persist failing test cases for these patterns
+# This helps when testing with randomly generated inputs
+[failure_persistence]
+directory = "../proptest-regressions"
+
+# Enable timeout for individual test cases
+# timeout_ms = 1000
