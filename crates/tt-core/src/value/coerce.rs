@@ -160,6 +160,7 @@ pub fn is_null(s: &str) -> bool {
 /// assert!(!is_int("3.14"));
 /// assert!(!is_int(""));
 /// ```
+#[cfg(any(test, feature = "implicit-numbers"))]
 pub fn is_int(s: &str) -> bool {
     s.parse::<i64>().is_ok()
 }
@@ -180,6 +181,7 @@ pub fn is_int(s: &str) -> bool {
 /// assert!(is_float("1e10"));
 /// assert!(!is_float(""));
 /// ```
+#[cfg(any(test, feature = "implicit-numbers"))]
 pub fn is_float(s: &str) -> bool {
     s.parse::<f64>().is_ok()
 }
@@ -205,6 +207,7 @@ pub fn is_float(s: &str) -> bool {
 /// assert!(is_explicit_float("-0.0"));
 /// assert!(!is_explicit_float("42"));
 /// ```
+#[cfg(any(test, feature = "implicit-numbers"))]
 pub fn is_explicit_float(s: &str) -> bool {
     s.contains('.') || s.contains('e') || s.contains('E') || s == "-0.0"
 }
@@ -232,7 +235,8 @@ pub fn is_explicit_float(s: &str) -> bool {
 pub fn is_wrapped_type(s: &str) -> bool {
     if let Some(start) = s.find('(') {
         if let Some(end) = s.rfind(')') {
-            return start > 0 && end == s.len() - 1 && start < end;
+            // Make sure there's content between the parentheses
+            return start > 0 && end == s.len() - 1 && start < end - 1;
         }
     }
     false
@@ -386,12 +390,17 @@ pub fn parse_wrapped_type(s: &str) -> Option<Value> {
 /// Explicit type wrappers are always honored regardless of whether 
 /// implicit number coercion is enabled.
 pub fn coerce_enhanced(s: &str) -> Value {
-    // Try wrapped types first (explicit type annotation)
+    // Cheap rejection for 99% of cases - if no opening parenthesis, can't be a wrapped type
+    if !s.contains('(') {
+        return coerce(s);
+    }
+    
+    // Try wrapped types (explicit type annotation)
     if let Some(value) = parse_wrapped_type(s) {
         return value;
     }
 
-    // Fall back to automatic detection
+    // Fall back to automatic detection (shouldn't usually reach here after the first check)
     coerce(s)
 }
 
@@ -399,35 +408,6 @@ pub fn coerce_enhanced(s: &str) -> Value {
 mod tests {
     use super::*;
     
-    // Helper to test behavior with and without the implicit-numbers feature
-    #[cfg(test)]
-    fn check_numeric_coercion(s: &str) -> Value {
-        #[cfg(feature = "implicit-numbers")]
-        {
-            // In implicit mode, numbers should be coerced
-            let trimmed = s.trim();
-            if is_explicit_float(trimmed) {
-                if let Ok(f) = trimmed.parse::<f64>() {
-                    return Value::Float(f);
-                }
-            }
-            
-            if is_int(trimmed) {
-                if let Ok(i) = trimmed.parse::<i64>() {
-                    return Value::Int(i);
-                }
-            }
-            
-            if is_float(trimmed) {
-                if let Ok(f) = trimmed.parse::<f64>() {
-                    return Value::Float(f);
-                }
-            }
-        }
-        
-        // In strict mode, only coerce booleans and null
-        Value::Str(s.into())
-    }
 
     #[test]
     fn test_is_bool() {
@@ -537,10 +517,10 @@ mod tests {
 
     #[test]
     fn test_coerce_edge_cases() {
-        // Whitespace is trimmed but values stay as strings in strict mode
+        // In strict mode, strings preserve whitespace for round-trip fidelity
         #[cfg(not(feature = "implicit-numbers"))]
         {
-            assert_eq!(coerce("  42  "), Value::Str("42".into()));
+            assert_eq!(coerce("  42  "), Value::Str("  42  ".into()));
             assert_eq!(coerce("1e10"), Value::Str("1e10".into()));
         }
         

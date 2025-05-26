@@ -55,7 +55,11 @@ macro_rules! bail {
     ($err_type:ident) => {
         return Err($crate::Error::$err_type)
     };
-    // Support for nested error types (e.g., InvalidTriple(EmptyLine))
+    // Support for nested error types with :: syntax (e.g., InvalidTripleError::EmptySubject)
+    ($outer:ident :: $inner:ident) => {
+        return Err($crate::Error::InvalidTriple($crate::$outer::$inner))
+    };
+    // Support for nested error types with parentheses (e.g., InvalidTriple(EmptyLine))
     ($outer:ident($inner:ident)) => {
         return Err($crate::$outer::$inner.into())
     };

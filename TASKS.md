@@ -54,6 +54,15 @@
   - [ ] gate: fail if performance degrades >10%
   - [ ] tools: criterion-compare-action integration
 
+- [ ] **T-9** Improve `tt-stream` crate (streaming reader for large/continuous data) - 1d
+  - [ ] [A] Document or adjust comment-skipping logic in `TripleStream::read_meaningful_line` (only `@` headers skipped).
+  - [ ] [B] Refactor `read_meaningful_line` to use `core::mem::take(&mut self.buffer)` and avoid extra allocation/clone.
+  - [ ] [C] Enhance `RawTripleStream::fill_buf` to auto-grow the ring buffer (e.g. double capacity) or emit `LineTooLong` when a line exceeds capacity.
+  - [ ] [D] Cache the first `memchr` result in the wrapped-case loop of `find_newline` to reduce redundant searches.
+  - [ ] [E] Add `log::trace!` hooks (behind a feature flag) for ring-buffer start/end indices for diagnostics.
+  - [ ] [F] Update public API docs to explicitly mention skipped whitespace-only and `@` header lines.
+  - [ ] [G] Add `proptest`-based tests simulating random chunk boundaries to ensure consistency under partial reads.
+
 ---
 
 ## 🚀 **MILESTONE ROADMAP - v0.2 → v1.0**

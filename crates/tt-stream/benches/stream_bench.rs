@@ -1,5 +1,4 @@
 use criterion::{criterion_group, criterion_main, BatchSize, Criterion, Throughput};
-use std::fs;
 use std::io::{BufRead, BufReader, Cursor};
 use tt_core::parse_line;
 use tt_stream::{RawTripleStream, TripleStream};

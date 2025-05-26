@@ -13,6 +13,7 @@ fn load_test_data() -> (String, String, String) {
     (tt_content, json_content, yaml_content)
 }
 
+#[allow(dead_code)]
 fn create_large_dataset(base_content: &str, multiplier: usize) -> String {
     (0..multiplier)
         .map(|i| base_content.replace("config", &format!("config{}", i)))

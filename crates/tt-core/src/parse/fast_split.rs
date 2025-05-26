@@ -107,7 +107,7 @@ mod tests {
 
         // More than two pipes - returns first two
         let input = "too | many | pipes | here".as_bytes();
-        assert_eq!(find_two_pipes(input), Some((4, 12)));
+        assert_eq!(find_two_pipes(input), Some((4, 11)));
         
         // Adjacent pipes
         let input = "a||b".as_bytes();

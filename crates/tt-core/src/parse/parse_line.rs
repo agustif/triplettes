@@ -3,13 +3,16 @@ use crate::parse::unescape::unescape;
 
 /// Extract the subject, predicate, and object from a line by finding unescaped pipe delimiters.
 /// 
+/// This is the scalar fallback implementation used when SIMD is not enabled.
+/// 
 /// Returns:
 /// * `Ok((subject, predicate, object))` - Triple components if exactly two pipes found
 /// * `Err(0)` - No pipes found
 /// * `Err(1)` - Only one pipe found (missing component)
 /// * `Err(3)` - Too many pipes found
-fn extract_triple_parts(line: &str) -> core::result::Result<(&str, &str, &str), usize> {
-    // Try fast path with memchr first
+#[cfg(not(feature = "simd"))]
+pub(crate) fn extract_triple_parts_scalar(line: &str) -> core::result::Result<(&str, &str, &str), usize> {
+    // Try fast path with memchr first (for strings without escapes)
     if !line.contains('\\') {
         if let Some((p1, p2)) = crate::parse::find_two_pipes(line.as_bytes()) {
             // Safety: We know pipe characters are on UTF-8 boundaries
@@ -86,17 +89,15 @@ pub fn parse_line(line: &str) -> Result<Triple> {
         return Err(InvalidTripleError::EmptyLine.into());
     }
 
-    // Select parser implementation based on feature flags
+    // Use the appropriate implementation based on feature flags
     let parts_res = {
         #[cfg(feature = "simd")]
         {
-            // Use SIMD-accelerated implementation when available
             crate::parse::extract_triple_parts(line)
         }
         #[cfg(not(feature = "simd"))]
         {
-            // Use the default implementation when SIMD is not enabled
-            extract_triple_parts(line)
+            extract_triple_parts_scalar(line)
         }
     };
 

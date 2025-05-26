@@ -1,6 +1,6 @@
 //! Minimal test to isolate SIGABRT crash
 
-use tt_core::{parse_line, to_string, triple, Triple, Value};
+use tt_core::{parse_line, to_string, Triple, Value};
 
 #[test]
 fn test_escape_handling() {
