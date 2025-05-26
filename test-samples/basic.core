@@ -1,0 +1,9 @@
+user | name | Alice
+user | email | alice@example.com
+user | age | 30
+config | debug | true
+config | host | localhost
+config | port | 8080
+order | id | ord-123
+order | total | 99.99
+order | status | pending

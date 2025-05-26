@@ -1,0 +1,10 @@
+---
+source: crates/tt-dsl/tests/snapshots.rs
+expression: output
+---
+app | host | localhost
+app | port | 8080
+user:42 | name | Alice
+user:42 | email | alice@example.com
+app | timeout | 30
+user:43 | name | Bob

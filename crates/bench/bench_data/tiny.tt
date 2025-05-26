@@ -1,0 +1,12 @@
+@triplettes 1.0
+
+config | host | localhost
+config | port | 8080
+config | debug | true
+config | timeout | 30.5
+config | name | MyApp
+user | id | 42
+user | name | Alice
+user | email | alice@example.com
+user | active | true
+user | role | admin

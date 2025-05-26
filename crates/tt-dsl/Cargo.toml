@@ -1,0 +1,17 @@
+[package]
+name = "tt-dsl"
+description = "Author-mode DSL normalizer for Triplettes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+tt-core = { path = "../tt-core" }
+
+[dev-dependencies]
+quickcheck = "1.0"
+insta = { workspace = true }
+trybuild = { workspace = true }
+criterion = { workspace = true }
+proptest = { workspace = true }

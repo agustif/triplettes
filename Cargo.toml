@@ -1,0 +1,23 @@
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+authors = ["Triplettes Contributors"]
+
+[workspace.dependencies]
+# Quality tooling - dev dependencies only
+thiserror = "1.0"
+miette = { version = "7", features = ["fancy"] }
+
+# Testing infrastructure
+insta = { version = "1.39", default-features = false, features = ["glob"] }
+trybuild = "1"
+criterion = { version = "0.5", default-features = false }
+proptest = "1.4"
+
+# Existing dev dependencies
+quickcheck = "1.0"

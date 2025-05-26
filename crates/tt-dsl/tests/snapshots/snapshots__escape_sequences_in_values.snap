@@ -1,0 +1,8 @@
+---
+source: crates/tt-dsl/tests/snapshots.rs
+expression: output
+---
+config | message | Hello\nWorld
+config | path | C:\Program Files\MyApp
+config | regex | \d+\.\d+
+ERROR: invalid triple: too many components (expected 3)

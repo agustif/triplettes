@@ -1,0 +1,127 @@
+error: unexpected end of macro invocation
+ --> tests/compile_fail/macro_argument_mismatch.rs:5:45
+  |
+5 |     let _t1 = triple!("subject", "predicate"); // Missing object
+  |                                             ^ missing tokens in macro arguments
+  |
+note: while trying to match `,`
+ --> src/macros/triple_macros.rs
+  |
+  |     ($s:expr, $p:expr, $o:expr) => {
+  |                      ^
+
+error: unexpected end of macro invocation
+ --> tests/compile_fail/macro_argument_mismatch.rs:6:32
+  |
+6 |     let _t2 = triple!("subject"); // Missing predicate and object
+  |                                ^ missing tokens in macro arguments
+  |
+note: while trying to match `,`
+ --> src/macros/triple_macros.rs
+  |
+  |     ($s:expr, $p:expr, $o:expr) => {
+  |             ^
+
+error: unexpected end of macro invocation
+ --> tests/compile_fail/macro_argument_mismatch.rs:7:15
+  |
+7 |     let _t3 = triple!(); // Missing all arguments
+  |               ^^^^^^^^^ missing tokens in macro arguments
+  |
+note: while trying to match meta-variable `$s:expr`
+ --> src/macros/triple_macros.rs
+  |
+  |     ($s:expr, $p:expr, $o:expr) => {
+  |      ^^^^^^^
+
+error: no rules expected `,`
+ --> tests/compile_fail/macro_argument_mismatch.rs:8:36
+  |
+8 |     let _t4 = triple!("s", "p", "o", "extra"); // Too many arguments
+  |                                    ^ no rules expected this token in macro call
+  |
+note: while trying to match meta-variable `$o:expr`
+ --> src/macros/triple_macros.rs
+  |
+  |     ($s:expr, $p:expr, $o:expr) => {
+  |                        ^^^^^^^
+
+error: unexpected end of macro invocation
+  --> tests/compile_fail/macro_argument_mismatch.rs:11:15
+   |
+11 |     let _e1 = err!(); // Missing error type
+   |               ^^^^^^ missing tokens in macro arguments
+   |
+note: while trying to match meta-variable `$e:expr`
+  --> src/macros/error_macros.rs
+   |
+   |     ($e:expr) => {
+   |      ^^^^^^^
+
+error: no rules expected `,`
+  --> tests/compile_fail/macro_argument_mismatch.rs:12:33
+   |
+12 |     let _e2 = err!(InvalidTriple, TooManyArgs, ExtraArg); // Too many args
+   |                                 ^ no rules expected this token in macro call
+   |
+note: while trying to match meta-variable `$e:expr`
+  --> src/macros/error_macros.rs
+   |
+   |     ($e:expr) => {
+   |      ^^^^^^^
+
+error: unexpected end of macro invocation
+  --> tests/compile_fail/macro_argument_mismatch.rs:15:5
+   |
+15 |     bail!(); // Missing error
+   |     ^^^^^^^ missing tokens in macro arguments
+   |
+note: while trying to match meta-variable `$msg:expr`
+  --> src/macros/error_macros.rs
+   |
+   |     ($msg:expr) => {
+   |      ^^^^^^^^^
+
+error: no rules expected `,`
+  --> tests/compile_fail/macro_argument_mismatch.rs:16:24
+   |
+16 |     bail!(InvalidTriple, TooMany, Arguments); // Wrong pattern
+   |                        ^ no rules expected this token in macro call
+   |
+note: while trying to match meta-variable `$msg:expr`
+  --> src/macros/error_macros.rs
+   |
+   |     ($msg:expr) => {
+   |      ^^^^^^^^^
+
+error: no rules expected `,`
+  --> tests/compile_fail/macro_argument_mismatch.rs:21:24
+   |
+21 |     bail!(InvalidTriple, EmptyLine);
+   |                        ^ no rules expected this token in macro call
+   |
+note: while trying to match meta-variable `$msg:expr`
+  --> src/macros/error_macros.rs
+   |
+   |     ($msg:expr) => {
+   |      ^^^^^^^^^
+
+error: no rules expected `,`
+  --> tests/compile_fail/macro_argument_mismatch.rs:27:24
+   |
+27 |     bail!(InvalidTriple, EmptyLine);
+   |                        ^ no rules expected this token in macro call
+   |
+note: while trying to match meta-variable `$msg:expr`
+  --> src/macros/error_macros.rs
+   |
+   |     ($msg:expr) => {
+   |      ^^^^^^^^^
+
+error[E0308]: mismatched types
+  --> tests/compile_fail/macro_argument_mismatch.rs:25:27
+   |
+25 | fn wrong_return_type() -> String {
+   |    -----------------      ^^^^^^ expected `String`, found `()`
+   |    |
+   |    implicitly returns `()` as its body has no tail or `return` expression

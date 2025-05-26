@@ -1,0 +1,61 @@
+# Cargo configuration for Triplettes project
+# This file provides useful aliases and settings for development
+
+[alias]
+# Quality checks - run all quality tools
+ci-check = "clippy --workspace --all-targets --all-features -- -D warnings"
+ci-fmt = "fmt --all -- --check"
+ci-audit = "audit"
+ci-deny = "deny check"
+ci-udeps = "udeps --workspace"
+ci-full = "run-script ci-all"
+
+# Testing aliases
+test-all = "test --workspace --all-features"
+test-core = "test -p tt-core --all-features"
+test-dsl = "test -p tt-dsl --all-features" 
+test-cli = "test -p tt-cli --all-features"
+test-no-std = "test -p tt-core --no-default-features"
+
+# Development workflows
+dev-check = "check --workspace --all-targets"
+dev-build = "build --workspace"
+dev-clean = "clean"
+
+# Release workflows
+release-check = "check --workspace --release"
+release-build = "build --workspace --release"
+release-test = "test --workspace --release"
+
+# Documentation
+doc-build = "doc --workspace --all-features"
+doc-open = "doc --workspace --all-features --open"
+
+# Benchmarking
+bench-all = "bench --workspace"
+bench-core = "bench -p tt-core"
+
+[build]
+# Use all available cores for compilation (remove jobs = 0 as it's invalid)
+# jobs will default to number of logical CPUs
+
+[term]
+# Use colored output
+color = "always"
+
+[net]
+# Use sparse registry for faster dependency resolution
+git-fetch-with-cli = false
+
+[registries.crates-io]
+protocol = "sparse"
+
+[target.'cfg(target_os = "macos")']
+rustflags = [
+    "-C", "link-arg=-Wl,-no_compact_unwind"
+]
+
+[target.'cfg(target_os = "linux")']
+rustflags = [
+    "-C", "link-arg=-Wl,--compress-debug-sections=zlib"
+]

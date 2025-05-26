@@ -1,0 +1,17 @@
+@root app.settings
+
+# Config shorthand with pipe delimiter
+host | localhost
+port | 8080
+
+# Config shorthand with equals delimiter
+debug = true
+threads = 8
+timeout = 30
+
+# Nested paths still work
+db.user | admin
+db.password | s3cr3t
+
+# Normal triples also work in the same file
+app.settings | version | 1.2.3

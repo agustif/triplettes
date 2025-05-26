@@ -1,0 +1,8 @@
+---
+source: crates/tt-dsl/tests/snapshots.rs
+expression: output
+---
+database | host | db.example.com
+database | port | 5432
+database | ssl | true
+database | pool_size | 10

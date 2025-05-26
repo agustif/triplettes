@@ -1,0 +1,7 @@
+---
+source: crates/tt-dsl/tests/snapshots.rs
+expression: output
+---
+user1 | name | Alice
+user2 | name | Bob
+user3 | name | Charlie

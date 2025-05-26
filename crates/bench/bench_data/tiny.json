@@ -1,0 +1,16 @@
+{
+  "config": {
+    "host": "localhost",
+    "port": 8080,
+    "debug": true,
+    "timeout": 30.5,
+    "name": "MyApp"
+  },
+  "user": {
+    "id": 42,
+    "name": "Alice",
+    "email": "alice@example.com",
+    "active": true,
+    "role": "admin"
+  }
+}

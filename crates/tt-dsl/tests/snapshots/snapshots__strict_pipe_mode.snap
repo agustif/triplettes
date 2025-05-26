@@ -1,0 +1,7 @@
+---
+source: crates/tt-dsl/tests/snapshots.rs
+expression: output
+---
+L1: config | host | localhost
+L2: ERROR: invalid triple: missing pipe separator
+L3: config | debug | true

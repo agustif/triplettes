@@ -1,0 +1,135 @@
+(* Triplettes Core Format - EBNF Grammar Specification *)
+(* Version: 1.0 *)
+(* Last Updated: 2025-05-26 *)
+
+(* Top-level document structure *)
+document = version_line, { header_line }, { data_line } ;
+
+(* Version declaration - required first line *)
+version_line = version_directive, [ flag_list ], newline ;
+version_directive = "@triplettes", whitespace, version_number
+                  | "@tt", whitespace, version_number ;
+version_number = digit, ".", digit ;
+flag_list = whitespace, "+", flag_name, { whitespace, "+", flag_name } ;
+flag_name = identifier ;
+
+(* Header lines - optional, must come before data lines *)
+header_line = ( prefix_directive | crc_directive | root_directive ), newline ;
+
+prefix_directive = "@prefix", whitespace, alias, whitespace, "=", whitespace, iri ;
+alias = identifier ;
+iri = quoted_string | unquoted_iri ;
+unquoted_iri = { uri_char } ;
+
+crc_directive = "@crc32", whitespace, hex_hash ;
+hex_hash = 8 * hex_digit ;
+
+root_directive = "@root", whitespace, identifier ;
+
+(* Data lines - core triple format *)
+data_line = ( triple_line | comment_line | empty_line ), newline ;
+
+triple_line = subject, pipe_separator, predicate, pipe_separator, object ;
+pipe_separator = [ whitespace ], "|", [ whitespace ] ;
+
+(* Triple components *)
+subject = field_value ;
+predicate = field_value ;
+object = field_value | typed_literal ;
+
+(* Field values with escape sequence support *)
+field_value = { field_char | escape_sequence } ;
+field_char = unicode_char - ( pipe | backslash | newline ) ;
+
+(* Escape sequences *)
+escape_sequence = backslash, ( backslash | pipe | "n" ) ;
+
+(* Typed literal values *)
+typed_literal = integer_literal
+             | float_literal
+             | boolean_literal
+             | date_literal
+             | datetime_literal
+             | uuid_literal ;
+
+integer_literal = "i(", [ sign ], digit_sequence, ")" ;
+float_literal = "f(", [ sign ], ( decimal_number | scientific_number ), ")" ;
+boolean_literal = "b(", ( "true" | "false" ), ")" ;
+date_literal = "d(", iso_date, ")" ;
+datetime_literal = "dt(", iso_datetime, ")" ;
+uuid_literal = "uuid(", uuid_string, ")" ;
+
+(* Numeric formats *)
+sign = "+" | "-" ;
+digit_sequence = digit, { digit } ;
+decimal_number = digit_sequence, [ ".", digit_sequence ] ;
+scientific_number = decimal_number, ( "e" | "E" ), [ sign ], digit_sequence ;
+
+(* ISO date/time formats *)
+iso_date = year, "-", month, "-", day ;
+iso_datetime = iso_date, "T", hour, ":", minute, ":", second, [ timezone ] ;
+year = 4 * digit ;
+month = 2 * digit ;
+day = 2 * digit ;
+hour = 2 * digit ;
+minute = 2 * digit ;
+second = 2 * digit, [ ".", { digit } ] ;
+timezone = "Z" | ( ( "+" | "-" ), hour, ":", minute ) ;
+
+(* UUID format *)
+uuid_string = 8 * hex_digit, "-", 4 * hex_digit, "-", 4 * hex_digit, "-", 
+              4 * hex_digit, "-", 12 * hex_digit ;
+
+(* String literals *)
+quoted_string = quote, { string_char | escape_sequence }, quote ;
+string_char = unicode_char - ( quote | backslash | newline ) ;
+
+(* Comments and whitespace *)
+comment_line = "#", { comment_char } ;
+comment_char = unicode_char - newline ;
+empty_line = { whitespace } ;
+
+(* Basic tokens *)
+identifier = ( letter | underscore ), { letter | digit | underscore | dot | dash } ;
+whitespace = space | tab ;
+newline = lf | crlf ;
+
+(* Character classes *)
+unicode_char = ? any valid UTF-8 character ? ;
+letter = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" |
+         "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" |
+         "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" |
+         "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" ;
+digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+hex_digit = digit | "A" | "B" | "C" | "D" | "E" | "F" | "a" | "b" | "c" | "d" | "e" | "f" ;
+
+(* Special characters *)
+pipe = "|" ;
+backslash = "\" ;
+quote = '"' ;
+underscore = "_" ;
+dot = "." ;
+dash = "-" ;
+space = " " ;
+tab = ? ASCII 0x09 ? ;
+lf = ? ASCII 0x0A ? ;
+crlf = ? ASCII 0x0D 0x0A ? ;
+
+(* URI character class for unquoted IRIs *)
+uri_char = letter | digit | "-" | "." | "_" | "~" | ":" | "/" | "?" | "#" | "[" | "]" | 
+           "@" | "!" | "$" | "&" | "'" | "(" | ")" | "*" | "+" | "," | ";" | "=" | "%" |
+           2 * hex_digit ;
+
+(* Grammar constraints and notes *)
+(*
+1. Line independence: Each triple_line can be parsed without context from other lines
+2. Escape sequences: Only \\, \|, and \n are valid; others are errors
+3. Whitespace: Leading/trailing whitespace in field_value is preserved
+4. Canonical form: Exactly one space around pipes: "subject | predicate | object"
+5. Version compatibility: Parser must check version_number for compatibility
+6. Case sensitivity: Directive names (@triplettes, @prefix) are case-sensitive
+7. UTF-8 encoding: All text must be valid UTF-8
+8. Line termination: Each logical line ends with newline (LF or CRLF)
+9. Header ordering: All header_line entries must appear before any triple_line
+10. Typed literals: Case-sensitive function names, no nesting allowed
+*)

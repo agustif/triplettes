@@ -1,0 +1,67 @@
+error: no rules expected `,`
+  --> tests/compile_fail/err_macro_invalid_variant.rs:11:34
+   |
+11 |     let _e3 = err!(WrongErrorType, SomeVariant);
+   |                                  ^ no rules expected this token in macro call
+   |
+note: while trying to match meta-variable `$e:expr`
+  --> src/macros/error_macros.rs
+   |
+   |     ($e:expr) => {
+   |      ^^^^^^^
+
+error: no rules expected `,`
+  --> tests/compile_fail/err_macro_invalid_variant.rs:17:33
+   |
+17 |     let _e5 = err!(InvalidEscape, InvalidCharacter);
+   |                                 ^ no rules expected this token in macro call
+   |
+note: while trying to match meta-variable `$e:expr`
+  --> src/macros/error_macros.rs
+   |
+   |     ($e:expr) => {
+   |      ^^^^^^^
+
+error[E0425]: cannot find value `NonExistentError` in this scope
+ --> tests/compile_fail/err_macro_invalid_variant.rs:5:20
+  |
+5 |     let _e1 = err!(NonExistentError);
+  |                    ^^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `InvalidTripleError` in this scope
+ --> tests/compile_fail/err_macro_invalid_variant.rs:8:20
+  |
+8 |     let _e2 = err!(InvalidTripleError);
+  |                    ^^^^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `InvalidEscape` in this scope
+  --> tests/compile_fail/err_macro_invalid_variant.rs:14:20
+   |
+14 |     let _e4 = err!(InvalidEscape);
+   |                    ^^^^^^^^^^^^^ not found in this scope
+   |
+help: consider importing one of these tuple variants
+   |
+1  + use crate::Error::InvalidEscape;
+   |
+1  + use tt_core::Error::InvalidEscape;
+   |
+
+warning: unused import: `Error`
+ --> tests/compile_fail/err_macro_invalid_variant.rs:1:20
+  |
+1 | use tt_core::{err, Error};
+  |                    ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unreachable statement
+ --> tests/compile_fail/err_macro_invalid_variant.rs:8:5
+  |
+5 |     let _e1 = err!(NonExistentError);
+  |               ---------------------- any code following this expression is unreachable
+...
+8 |     let _e2 = err!(InvalidTripleError);
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unreachable statement
+  |
+  = note: `#[warn(unreachable_code)]` on by default

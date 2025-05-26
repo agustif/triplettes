@@ -1,0 +1,5 @@
+---
+source: crates/tt-dsl/tests/debug_snapshots.rs
+expression: output
+---
+app | port | 8080

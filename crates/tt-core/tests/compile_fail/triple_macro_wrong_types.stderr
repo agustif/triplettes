@@ -1,0 +1,96 @@
+error[E0277]: the trait bound `String: From<{integer}>` is not satisfied
+ --> tests/compile_fail/triple_macro_wrong_types.rs:5:15
+  |
+5 |     let _t1 = triple!(123, 456, 789);
+  |               ^^^^^^^^^^^^^^^^^^^^^^ the trait `From<{integer}>` is not implemented for `String`
+  |
+  = help: the following other types implement trait `From<T>`:
+            `String` implements `From<&String>`
+            `String` implements `From<&mut str>`
+            `String` implements `From<&str>`
+            `String` implements `From<Box<str>>`
+            `String` implements `From<Cow<'_, str>>`
+            `String` implements `From<char>`
+  = note: required for `{integer}` to implement `Into<String>`
+  = note: this error originates in the macro `triple` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: the trait bound `String: From<{integer}>` is not satisfied
+ --> tests/compile_fail/triple_macro_wrong_types.rs:5:15
+  |
+5 |     let _t1 = triple!(123, 456, 789);
+  |               ^^^^^^^^^^^^^^^^^^^^^^ the trait `From<{integer}>` is not implemented for `String`
+  |
+  = help: the following other types implement trait `From<T>`:
+            `String` implements `From<&String>`
+            `String` implements `From<&mut str>`
+            `String` implements `From<&str>`
+            `String` implements `From<Box<str>>`
+            `String` implements `From<Cow<'_, str>>`
+            `String` implements `From<char>`
+  = note: required for `{integer}` to implement `Into<String>`
+  = note: this error originates in the macro `triple` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: the trait bound `String: From<Option<&str>>` is not satisfied
+ --> tests/compile_fail/triple_macro_wrong_types.rs:8:15
+  |
+8 |     let _t2 = triple!(Some("subject"), None, "object");
+  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `From<Option<&str>>` is not implemented for `String`
+  |
+  = help: the following other types implement trait `From<T>`:
+            `String` implements `From<&String>`
+            `String` implements `From<&mut str>`
+            `String` implements `From<&str>`
+            `String` implements `From<Box<str>>`
+            `String` implements `From<Cow<'_, str>>`
+            `String` implements `From<char>`
+  = note: required for `Option<&str>` to implement `Into<String>`
+  = note: this error originates in the macro `triple` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: the trait bound `String: From<Option<_>>` is not satisfied
+ --> tests/compile_fail/triple_macro_wrong_types.rs:8:15
+  |
+8 |     let _t2 = triple!(Some("subject"), None, "object");
+  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `From<Option<_>>` is not implemented for `String`
+  |
+  = help: the following other types implement trait `From<T>`:
+            `String` implements `From<&String>`
+            `String` implements `From<&mut str>`
+            `String` implements `From<&str>`
+            `String` implements `From<Box<str>>`
+            `String` implements `From<Cow<'_, str>>`
+            `String` implements `From<char>`
+  = note: required for `Option<_>` to implement `Into<String>`
+  = note: this error originates in the macro `triple` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: the trait bound `String: From<Vec<&str>>` is not satisfied
+  --> tests/compile_fail/triple_macro_wrong_types.rs:11:15
+   |
+11 |     let _t3 = triple!(vec!["a", "b"], "predicate", "object");
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `From<Vec<&str>>` is not implemented for `String`
+   |
+   = help: the following other types implement trait `From<T>`:
+             `String` implements `From<&String>`
+             `String` implements `From<&mut str>`
+             `String` implements `From<&str>`
+             `String` implements `From<Box<str>>`
+             `String` implements `From<Cow<'_, str>>`
+             `String` implements `From<char>`
+   = note: required for `Vec<&str>` to implement `Into<String>`
+   = note: this error originates in the macro `triple` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: the trait bound `String: From<{closure@$DIR/tests/compile_fail/triple_macro_wrong_types.rs:14:23: 14:25}>` is not satisfied
+  --> tests/compile_fail/triple_macro_wrong_types.rs:14:15
+   |
+14 |     let _t4 = triple!(|| "subject", "predicate", "object");
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unsatisfied trait bound
+   |
+   = help: the trait `From<{closure@$DIR/tests/compile_fail/triple_macro_wrong_types.rs:14:23: 14:25}>` is not implemented for `String`
+   = help: the following other types implement trait `From<T>`:
+             `String` implements `From<&String>`
+             `String` implements `From<&mut str>`
+             `String` implements `From<&str>`
+             `String` implements `From<Box<str>>`
+             `String` implements `From<Cow<'_, str>>`
+             `String` implements `From<char>`
+   = note: required for `{closure@$DIR/tests/compile_fail/triple_macro_wrong_types.rs:14:23: 14:25}` to implement `Into<String>`
+   = note: this error originates in the macro `triple` (in Nightly builds, run with -Z macro-backtrace for more info)

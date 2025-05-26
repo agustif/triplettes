@@ -1,0 +1,19 @@
+[package]
+name = "tt-cli"
+description = "Command-line interface for Triplettes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "tt"
+path = "src/main.rs"
+
+[dependencies]
+tt-core = { path = "../tt-core" }
+tt-dsl = { path = "../tt-dsl" }
+clap = { version = "4.0", features = ["derive"] }
+
+[features]
+default = ["tt-core/std"]

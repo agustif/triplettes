@@ -1,0 +1,14 @@
+---
+source: crates/tt-dsl/tests/snapshots.rs
+expression: output
+---
+myapp.production | server.host | 0.0.0.0
+myapp.production | server.port | 443
+myapp.production | server.ssl | true
+myapp.production | database.primary.host | db1.example.com
+myapp.production | database.primary.port | 5432
+myapp.production | database.replica.host | db2.example.com
+myapp.production | database.replica.port | 5432
+myapp.production | cache.redis.url | redis://cache:6379
+myapp.production | logging.level | info
+myapp.production | logging.format | json

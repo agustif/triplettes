@@ -1,0 +1,12 @@
+---
+source: crates/tt-dsl/tests/snapshots.rs
+expression: output
+---
+L1: <comment>
+L2: <empty>
+L3: app | host | localhost
+L4: <comment>
+L5: app | port | 8080
+L6: <empty>
+L7: <comment>
+L8: app | db_host | db.local
