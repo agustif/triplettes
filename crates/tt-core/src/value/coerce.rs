@@ -50,6 +50,18 @@ use crate::Value;
 /// assert_eq!(coerce("null"), Value::Null);
 /// assert_eq!(coerce("hello"), Value::Str("hello".into()));
 /// ```
+/// Coerce a string value to a typed value according to the rules in the spec.
+///
+/// In strict mode (default), this only coerces:
+/// - "true"/"false" to boolean values
+/// - "null" to null value
+/// - All other strings remain strings (no implicit number coercion)
+///
+/// When the "implicit-numbers" feature is enabled, it also attempts to coerce:
+/// - Integers (e.g., "42", "-123")
+/// - Floats (e.g., "3.14", "2.5e3")
+///
+/// The strict mode guarantees perfect round-trip fidelity and follows the spec exactly.
 pub fn coerce(s: &str) -> Value {
     let trimmed = s.trim();
 
@@ -63,21 +75,26 @@ pub fn coerce(s: &str) -> Value {
         return Value::Null;
     }
 
-    // Check if it looks explicitly like a float (has decimal point, exponent, or is -0.0)
-    if is_explicit_float(trimmed) {
-        if let Ok(f) = trimmed.parse::<f64>() {
-            return Value::Float(f);
+    // In strict mode (default), we only coerce booleans and null
+    // All other values remain as strings
+    #[cfg(feature = "implicit-numbers")]
+    {
+        // Check if it looks explicitly like a float (has decimal point, exponent, or is -0.0)
+        if is_explicit_float(trimmed) {
+            if let Ok(f) = trimmed.parse::<f64>() {
+                return Value::Float(f);
+            }
         }
-    }
-    
-    // Try integer (only if it doesn't look like a float)
-    if is_int(trimmed) {
-        return Value::Int(trimmed.parse().unwrap());
-    }
+        
+        // Try integer (only if it doesn't look like a float)
+        if is_int(trimmed) {
+            return Value::Int(trimmed.parse().unwrap());
+        }
 
-    // Try float as fallback (for cases that parse as float but not int)
-    if is_float(trimmed) {
-        return Value::Float(trimmed.parse().unwrap());
+        // Try float as fallback (for cases that parse as float but not int)
+        if is_float(trimmed) {
+            return Value::Float(trimmed.parse().unwrap());
+        }
     }
 
     // Default to string
@@ -348,6 +365,15 @@ pub fn parse_wrapped_type(s: &str) -> Option<Value> {
 /// // Automatic detection for unwrapped values
 /// assert_eq!(coerce_enhanced("42"), Value::Int(42));
 /// ```
+/// Enhanced coercion that first checks for explicit type wrappers before
+/// applying the standard coercion rules.
+///
+/// This function:
+/// 1. Tries to parse explicit wrappers like i(42), f(3.14), etc.
+/// 2. Falls back to the standard coercion rules if no wrapper is found
+///
+/// Explicit type wrappers are always honored regardless of whether 
+/// implicit number coercion is enabled.
 pub fn coerce_enhanced(s: &str) -> Value {
     // Try wrapped types first (explicit type annotation)
     if let Some(value) = parse_wrapped_type(s) {
@@ -359,8 +385,34 @@ pub fn coerce_enhanced(s: &str) -> Value {
 }
 
 #[cfg(test)]
+#[cfg(test)]
 mod tests {
     use super::*;
+    
+    // Helper to test behavior with and without the implicit-numbers feature
+    fn check_numeric_coercion(s: &str) -> Value {
+        #[cfg(feature = "implicit-numbers")]
+        {
+            // In implicit mode, numbers should be coerced
+            let trimmed = s.trim();
+            if is_explicit_float(trimmed) {
+                if let Ok(f) = trimmed.parse::<f64>() {
+                    return Value::Float(f);
+                }
+            }
+            
+            if is_int(trimmed) {
+                return Value::Int(trimmed.parse().unwrap());
+            }
+            
+            if is_float(trimmed) {
+                return Value::Float(trimmed.parse().unwrap());
+            }
+        }
+        
+        // In strict mode, numbers stay as strings
+        Value::Str(s.into())
+    }
 
     #[test]
     fn test_is_bool() {

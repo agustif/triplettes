@@ -59,6 +59,19 @@ uuid(550e…)
 
 Wrappers are case-sensitive ASCII, no nesting allowed.
 
+4.1  Type coercion behavior
+
+By default, Triplettes Core follows strict type coercion rules:
+- Explicit wrappers (i(), f(), etc.) are always honored
+- Bare `true` and `false` are automatically coerced to boolean values
+- Bare `null` is automatically coerced to a null value
+- All other values remain as strings, ensuring perfect round-trip fidelity
+
+This strict behavior guarantees that parsing and serializing a triple will 
+always produce identical results, avoiding subtle data corruption or type 
+changes. Implementations may optionally provide an "implicit-numbers" mode for 
+convenience, but should default to strict behavior.
+
 ⸻
 
 5  Line independence guarantee

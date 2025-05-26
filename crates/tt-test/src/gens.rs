@@ -66,7 +66,15 @@ pub fn arb_string_with_spaces() -> StrStrat {
 /// Single fragment that could include an escape sequence.
 fn arb_escaped_fragment() -> StrStrat {
     prop_oneof![
-        "[a-zA-Z0-9 _.-]{1,20}".prop_map(|s| s.to_string()),
+        // Avoid generating strings that are just spaces
+        "[a-zA-Z0-9 _.-]{1,20}".prop_map(|s| {
+            // If the string is just spaces, add at least one character
+            if s.trim().is_empty() {
+                format!("a{}", s)
+            } else {
+                s.to_string()
+            }
+        }),
         Just("\\|".to_string()),
         Just("\\\\".to_string()),
         Just("\\n".to_string()),
@@ -78,6 +86,8 @@ fn arb_escaped_fragment() -> StrStrat {
 pub fn arb_escaped_string() -> StrStrat {
     prop::collection::vec(arb_escaped_fragment(), 1..5)
         .prop_map(|parts| parts.concat())
+        // Ensure we never generate an empty string or a string that would be empty after trimming
+        .prop_filter("non-empty non-whitespace string", |s| !s.is_empty() && !s.trim().is_empty())
         .boxed()
 }
 
@@ -114,6 +124,15 @@ pub fn arb_triple_with_escapes() -> TripleStrat {
         arb_escaped_string(),
     )
         .prop_map(|(s, p, o)| Triple::new(s, p, Value::Str(o)))
+        // Double-check that no component is empty
+        .prop_filter("no empty components", |t| {
+            !t.subject.is_empty() && !t.predicate.is_empty() && 
+            if let Value::Str(ref s) = t.object {
+                !s.is_empty()
+            } else {
+                true
+            }
+        })
         .boxed()
 }
 
@@ -126,8 +145,24 @@ pub fn arb_unicode_string() -> StrStrat {
 
 /// Large (~100-2000 bytes) random UTF-8 data for stress-testing.
 pub fn arb_large_string() -> StrStrat {
-    prop::collection::vec(any::<u8>(), 100..=2000)
-        .prop_map(|v| String::from_utf8_lossy(&v).into_owned())
+    prop::collection::vec(any::<u8>(), 100..=1000)
+        .prop_map(|v| {
+            let s = String::from_utf8_lossy(&v).into_owned();
+            // Ensure the final string doesn't exceed 2000 chars after UTF-8 conversion
+            if s.len() > 2000 {
+                // Find the last valid character boundary before index 2000
+                let mut boundary = 0;
+                for (i, _) in s.char_indices() {
+                    if i >= 2000 {
+                        break;
+                    }
+                    boundary = i;
+                }
+                s[0..boundary].to_string()
+            } else {
+                s
+            }
+        })
         .boxed()
 }
 

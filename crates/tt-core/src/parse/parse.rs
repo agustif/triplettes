@@ -27,7 +27,9 @@ use crate::{coerce_enhanced, triple, InvalidTripleError, Result, Triple};
 /// - The line does not contain exactly two pipe characters
 /// - The line contains invalid escape sequences
 pub fn parse_line(line: &str) -> Result<Triple> {
-    let line = line.trim();
+    // Only trim ASCII spaces from the start and end of the line
+    // This preserves control characters like \r in the content
+    let line = line.trim_matches(' ');
 
     // Skip empty lines
     if line.is_empty() {
@@ -42,26 +44,39 @@ pub fn parse_line(line: &str) -> Result<Triple> {
     match crate::parse::extract_triple_parts(line) {
         Ok((subject_raw, predicate_raw, object_raw)) => {
             // Extract and process subject
-            let subject_trimmed = subject_raw.trim();
+            // Only trim ASCII spaces (not all whitespace) to preserve control characters
+            let subject_trimmed = subject_raw.trim_matches(' ');
             if subject_trimmed.is_empty() {
                 return Err(InvalidTripleError::EmptySubject.into());
             }
             let subject = unescape(subject_trimmed)?;
 
             // Extract and process predicate
-            let predicate_trimmed = predicate_raw.trim();
+            // Only trim ASCII spaces (not all whitespace) to preserve control characters
+            let predicate_trimmed = predicate_raw.trim_matches(' ');
             if predicate_trimmed.is_empty() {
                 return Err(InvalidTripleError::EmptyPredicate.into());
             }
             let predicate = unescape(predicate_trimmed)?;
 
             // Extract and process object
-            let object_trimmed = object_raw.trim();
-            if object_trimmed.is_empty() {
+            // First check if the raw object is syntactically empty before trimming
+            if object_raw.is_empty() {
                 return Err(InvalidTripleError::EmptyObject.into());
             }
-
-            let object_str = unescape(object_trimmed)?;
+            
+            // Only trim ASCII spaces (not all whitespace) to preserve control characters
+            let object_trimmed = object_raw.trim_matches(' ');
+            
+            // Handle the special case where the object is all spaces
+            // We'll keep it as a single space character rather than treating it as empty
+            let object_str = if object_trimmed.is_empty() {
+                // Object is all spaces - preserve as a single space
+                " ".to_string()
+            } else {
+                // Normal case - unescape the trimmed object
+                unescape(object_trimmed)?
+            };
 
             // Apply type coercion to detect appropriate scalar types
             let object = coerce_enhanced(&object_str);
@@ -141,6 +156,17 @@ mod tests {
         assert_parse_err!("user | name");
         assert_parse_err!("");
     }
+    
+    #[test]
+    fn test_whitespace_object() {
+        // A single space should be preserved as a space, not treated as empty
+        let triple = parse_line("subject | predicate |  ").unwrap();
+        assert_eq!(triple.object, Value::Str(" ".into()));
+        
+        // Multiple spaces should also be preserved as a single space
+        let triple = parse_line("subject | predicate |      ").unwrap();
+        assert_eq!(triple.object, Value::Str(" ".into()));
+    }
 
     #[test]
     fn test_pipe_count_errors() {
@@ -202,6 +228,37 @@ mod tests {
             "content",
             "line1\nline2"
         );
+    }
+
+    #[test]
+    fn test_control_characters() {
+        // Test with carriage return (the character that caused the fuzzer issue)
+        let line = "text | content | value\rwith\rcarriage\rreturns";
+        let triple = parse_line(line).unwrap();
+        assert_eq!(triple.subject, "text");
+        assert_eq!(triple.predicate, "content");
+        assert_eq!(triple.object, Value::Str("value\rwith\rcarriage\rreturns".into()));
+        
+        // Test with null byte
+        let line = "text | content | value\0with\0null\0bytes";
+        let triple = parse_line(line).unwrap();
+        assert_eq!(triple.subject, "text");
+        assert_eq!(triple.predicate, "content");
+        assert_eq!(triple.object, Value::Str("value\0with\0null\0bytes".into()));
+        
+        // Test with mixed control characters
+        let line = "sub\rject | pre\0dicate | ob\rject\0with\tmixed\rchars";
+        let triple = parse_line(line).unwrap();
+        assert_eq!(triple.subject, "sub\rject");
+        assert_eq!(triple.predicate, "pre\0dicate");
+        assert_eq!(triple.object, Value::Str("ob\rject\0with\tmixed\rchars".into()));
+        
+        // Test specifically with the pattern that caused the fuzzer issue
+        let line = "p | l \nse | t)\0(1e[*\r";
+        let triple = parse_line(line).unwrap();
+        assert_eq!(triple.subject, "p");
+        assert_eq!(triple.predicate, "l \nse");
+        assert_eq!(triple.object, Value::Str("t)\0(1e[*\r".into()));
     }
 
     #[test]

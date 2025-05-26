@@ -12,6 +12,9 @@ use crate::parse::unescape::escape;
 /// - Pipe characters `|` become `\|`
 /// - Backslashes `\` become `\\`
 /// - Newlines become `\n`
+/// 
+/// All other characters, including control characters, are preserved as-is
+/// according to the Triplettes specification.
 pub fn to_string(triple: &Triple) -> String {
     // Escape special characters in subject and predicate
     let escaped_subject = escape(&triple.subject);
@@ -26,6 +29,15 @@ pub fn to_string(triple: &Triple) -> String {
                 // For whole numbers, add .0 to ensure it's recognized as a float
                 // For -0.0, this preserves the negative sign: -0.0
                 alloc::format!("{}.0", f)
+            } else if f.is_nan() {
+                // Handle NaN consistently
+                "NaN".to_string()
+            } else if f.is_infinite() && *f > 0.0 {
+                // Handle positive infinity
+                "Infinity".to_string()
+            } else if f.is_infinite() {
+                // Handle negative infinity
+                "-Infinity".to_string()
             } else {
                 // Regular float formatting for non-whole numbers
                 f.to_string()

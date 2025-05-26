@@ -12,6 +12,8 @@ std = []
 crc = ["dep:crc32fast"]
 # Use this feature to enable explicit SIMD optimizations
 simd-accelerated = []
+# Enable implicit coercion of numeric strings to numbers (non-spec behavior)
+implicit-numbers = []
 
 [dependencies]
 crc32fast = { version = "1.3", optional = true }

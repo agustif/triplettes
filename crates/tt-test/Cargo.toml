@@ -18,6 +18,7 @@ insta = { workspace = true }
 
 [features]
 default = []
+implicit-numbers = ["tt-core/implicit-numbers"]
 
 [lib]
 name = "tt_test"
